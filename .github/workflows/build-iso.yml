@@ -1,0 +1,82 @@
+name: Compilar ISO
+
+# Compila msxcore-live.iso + msxcore-live.img y los publica en Releases.
+# El runner de GitHub es una VM completa (root, mount, mtools), asi que
+# live-build funciona igual que en WSL o en Debian; setup-msx.sh usa los
+# mirrors directos de Debian porque no hay apt-cacher-ng.
+
+on:
+  workflow_dispatch:
+    inputs:
+      data_mb:
+        description: "Tamano de la particion MSXMEDIA del .img (MiB)"
+        required: false
+        default: "1024"
+      publicar:
+        description: "Crear un Release con la ISO, el .img y el .sha256"
+        type: boolean
+        required: false
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-iso
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Dependencias y configuracion (setup-msx.sh)
+        run: sudo -E ./setup-msx.sh
+
+      - name: Compilar la ISO (build-msx.sh)
+        run: sudo -E ./build-msx.sh
+
+      - name: Generar la imagen USB (make-usb-img.sh)
+        env:
+          DATA_MB: ${{ inputs.data_mb }}
+        run: sudo -E ./tools/make-usb-img.sh
+
+      - name: Verificar la ISO
+        run: ./tools/ver-iso.sh
+
+      - name: Resumen del artefacto
+        run: |
+          ls -lh msxcore-live.iso msxcore-live.img msxcore-live.img.sha256
+          echo "### Artefactos" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          sha256sum msxcore-live.iso msxcore-live.img >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 25 build.log >> "$GITHUB_STEP_SUMMARY" || true
+
+      # Copia de seguridad descargable aunque el Release falle.
+      - name: Subir la ISO como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: msxcore-live-iso
+          path: |
+            msxcore-live.iso
+            build.log
+          retention-days: 7
+
+      - name: Publicar Release
+        if: ${{ inputs.publicar }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="live-$(date -u +%Y%m%d-%H%M%S)"
+          gh release create "$TAG" \
+            --title "MSXCore Live $TAG" \
+            --notes "Compilado por GitHub Actions desde ${GITHUB_SHA} ($(date -u -Is)). Particion MSXMEDIA: ${{ inputs.data_mb }} MiB." \
+            msxcore-live.iso \
+            msxcore-live.img \
+            msxcore-live.img.sha256 \
+            build.log
+          echo "Release: https://github.com/${{ github.repository }}/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"

@@ -214,6 +214,21 @@ Para archivar el proyecto completo (fuentes, cache y artefactos):
 `-y` conserva los enlaces simbolicos de `cache/bootstrap`. El ZIP resultante
 ronda los 2 GB.
 
+## Compilacion en GitHub Actions
+`.github/workflows/build-iso.yml` compila la ISO y la imagen USB en un runner
+de GitHub (es una VM completa, con root y `mount`). No hace falta
+apt-cacher-ng: `setup-msx.sh` detecta que el proxy no escucha y usa los
+mirrors directos de Debian.
+
+1. En GitHub, pestana **Actions** -> *Compilar ISO* -> **Run workflow**.
+2. Al terminar, `msxcore-live.iso`, `msxcore-live.img`, su `.sha256` y
+   `build.log` quedan en **Releases** (tag `live-AAAAMMDD-HHMMSS`).
+
+Un Codespace normal **no** puede ejecutar `lb build`: el contenedor no es
+privilegiado y live-build necesita montar `/proc`, `/sys` y `/dev/pts`. En
+cambio `tools/make-usb-img.sh` si funciona sin privilegios (usa mtools con
+desplazamiento, sin `loop` ni `mount`).
+
 ## Nota legal
 openMSX es software libre distribuido bajo licencia GPL. Los nombres y
 marcas de las maquinas MSX pertenecen a sus respectivos titulares.

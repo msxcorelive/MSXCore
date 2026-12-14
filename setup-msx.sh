@@ -5,6 +5,17 @@ export DEBIAN_FRONTEND=noninteractive
 
 PROJ="$(cd "$(dirname "$0")" && pwd)"
 
+# apt-cacher-ng en 127.0.0.1:3142 es opcional: si no esta escuchando (CI,
+# contenedor, otra maquina) se usan los mirrors directos de Debian.
+if (exec 3<>/dev/tcp/127.0.0.1/3142) 2>/dev/null; then
+    DEBIAN_MIRROR="http://127.0.0.1:3142/deb.debian.org/debian"
+    APT_PROXY='Acquire::http::Proxy "http://127.0.0.1:3142";
+Acquire::https::Proxy "http://127.0.0.1:3142";'
+else
+    DEBIAN_MIRROR="http://deb.debian.org/debian"
+    APT_PROXY=""
+fi
+
 echo "[1/6] Dependencias de compilacion..."
 apt-get update -qq
 # NOTA: live-build se instala aparte desde Debian (paquete 1:20250505+deb13u1);
@@ -20,7 +31,7 @@ if ! lb --version 2>/dev/null | grep -q deb13; then
     echo "Instalando live-build de Debian 13..."
     systemctl enable --now apt-cacher-ng 2>/dev/null || true
     curl -fsSL -o /tmp/live-build.deb \
-      http://127.0.0.1:3142/deb.debian.org/debian/pool/main/l/live-build/live-build_20250505+deb13u1_all.deb
+      "$DEBIAN_MIRROR/pool/main/l/live-build/live-build_20250505+deb13u1_all.deb"
     apt-get remove -y -qq live-build 2>/dev/null || true
     dpkg -i /tmp/live-build.deb
 fi
@@ -29,12 +40,12 @@ echo "[2/6] Estructura del proyecto..."
 mkdir -p "$PROJ"/config/package-lists
 mkdir -p "$PROJ"/config/apt
 
-# apt del build a traves de apt-cacher-ng. live-build copia este fichero al
-# chroot y lo elimina antes de empaquetar, asi que la imagen final conserva
-# los mirrors reales. Evita descargar dos veces los mismos .deb e indices.
-cat > "$PROJ"/config/apt/apt.conf <<'EOF'
-Acquire::http::Proxy "http://127.0.0.1:3142";
-Acquire::https::Proxy "http://127.0.0.1:3142";
+# apt del build a traves de apt-cacher-ng cuando esta disponible. live-build
+# copia este fichero al chroot y lo elimina antes de empaquetar, asi que la
+# imagen final conserva los mirrors reales. Evita descargar dos veces los
+# mismos .deb e indices.
+cat > "$PROJ"/config/apt/apt.conf <<EOF
+${APT_PROXY}
 Acquire::Languages "none";
 Acquire::Retries "5";
 Acquire::http::Timeout "30";
@@ -719,6 +730,21 @@ Para archivar el proyecto completo (fuentes, cache y artefactos):
 `-y` conserva los enlaces simbolicos de `cache/bootstrap`. El ZIP resultante
 ronda los 2 GB.
 
+## Compilacion en GitHub Actions
+`.github/workflows/build-iso.yml` compila la ISO y la imagen USB en un runner
+de GitHub (es una VM completa, con root y `mount`). No hace falta
+apt-cacher-ng: `setup-msx.sh` detecta que el proxy no escucha y usa los
+mirrors directos de Debian.
+
+1. En GitHub, pestana **Actions** -> *Compilar ISO* -> **Run workflow**.
+2. Al terminar, `msxcore-live.iso`, `msxcore-live.img`, su `.sha256` y
+   `build.log` quedan en **Releases** (tag `live-AAAAMMDD-HHMMSS`).
+
+Un Codespace normal **no** puede ejecutar `lb build`: el contenedor no es
+privilegiado y live-build necesita montar `/proc`, `/sys` y `/dev/pts`. En
+cambio `tools/make-usb-img.sh` si funciona sin privilegios (usa mtools con
+desplazamiento, sin `loop` ni `mount`).
+
 ## Nota legal
 openMSX es software libre distribuido bajo licencia GPL. Los nombres y
 marcas de las maquinas MSX pertenecen a sus respectivos titulares.
@@ -746,8 +772,8 @@ lb config \
   --binary-images iso-hybrid \
   --bootloaders "syslinux grub-efi" \
   --archive-areas "main contrib non-free-firmware non-free" \
-  --mirror-bootstrap "http://127.0.0.1:3142/deb.debian.org/debian" \
-  --parent-mirror-bootstrap "http://127.0.0.1:3142/deb.debian.org/debian" \
+  --mirror-bootstrap "$DEBIAN_MIRROR" \
+  --parent-mirror-bootstrap "$DEBIAN_MIRROR" \
   --parent-mirror-chroot "http://deb.debian.org/debian" \
   --parent-mirror-chroot-security "http://security.debian.org/debian-security" \
   --mirror-chroot "http://deb.debian.org/debian" \
