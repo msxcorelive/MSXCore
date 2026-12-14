@@ -77,5 +77,6 @@ mdir -i "$IMG@@$OFF" -/ ::/ | sed '/^$/d'
 echo "== tabla de particiones =="
 sfdisk -d "$IMG" 2>/dev/null | grep -E '^/|start=' || true
 
-sha256sum "$IMG" | tee "$IMG.sha256"
+# Ruta relativa para que 'sha256sum -c' funcione en la copia descargada
+( cd "$(dirname "$IMG")" && sha256sum "$(basename "$IMG")" ) | tee "$IMG.sha256"
 echo "OK: $IMG listo para grabar con tools/flash-usb.sh"

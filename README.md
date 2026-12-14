@@ -12,21 +12,35 @@ perfiles de maquina y automontaje es propio de MSXCore Live.
 - Usuario: **msx** / Contrasena: **msxcore**
 - Perfiles de maquina: **MSX2_MSXCore** (por defecto) y **MSX1_MSXCore**
 
-## Estado de los artefactos
+## Descarga
 
-| Fichero                        | Tamano          | Uso                               |
-|--------------------------------|-----------------|-----------------------------------|
-| `msxcore-live.img`             | 1.707.081.728 B | Imagen para USB (ISO + MSXMEDIA)  |
-| `msxcore-live.iso`             | 633.339.904 B   | ISO hibrida (CD o USB, BIOS/UEFI) |
-| `cache/`                       | ~988 MiB        | Paquetes e indices para recompilar|
+La ISO y la imagen para USB las compila GitHub Actions (ver
+[Compilacion en GitHub Actions](#compilacion-en-github-actions)). Estos
+enlaces apuntan siempre a la **ultima** compilacion:
+
+| Fichero                   | Tamano          | Uso                               | Descarga |
+|---------------------------|-----------------|-----------------------------------|----------|
+| `msxcore-live.iso`        | 633.339.904 B   | ISO hibrida (CD o USB, BIOS/UEFI) | [descargar](https://github.com/msxcorelive/MSXCore/releases/latest/download/msxcore-live.iso) |
+| `msxcore-live.img`        | 1.707.081.728 B | Imagen para USB (ISO + MSXMEDIA)  | [descargar](https://github.com/msxcorelive/MSXCore/releases/latest/download/msxcore-live.img) |
+| `msxcore-live.img.sha256` | 83 B            | Suma SHA-256 del `.img`           | [descargar](https://github.com/msxcorelive/MSXCore/releases/latest/download/msxcore-live.img.sha256) |
+| `build.log`               | ~200 KB         | Log de la compilacion             | [descargar](https://github.com/msxcorelive/MSXCore/releases/latest/download/build.log) |
+
+Todas las versiones, con fecha y notas: [Releases](https://github.com/msxcorelive/MSXCore/releases).
+
+Verificar la descarga:
+
+    sha256sum -c msxcore-live.img.sha256            # Linux, macOS y WSL
+    certutil -hashfile msxcore-live.img SHA256      # Windows (comparar a mano)
+
+Para la ISO no se publica `.sha256`, basta con calcularla y compararla con el
+resumen del job en la pestana Actions:
+
+    sha256sum msxcore-live.iso
 
 `msxcore-live.img` es una imagen dispersa: ocupa ~600 MiB reales en disco
-aunque su tamano logico sea 1,6 GiB. Para verificar la integridad:
-
-    sha256sum msxcore-live.img msxcore-live.iso
-
-`tools/make-usb-img.sh` escribe ademas `msxcore-live.img.sha256` al generar
-la imagen, y `build.log` guarda el resultado de la ultima compilacion.
+aunque su tamano logico sea 1,6 GiB. `cache/` (~988 MiB) son los paquetes e
+indices para recompilar: **no** se versiona ni se descarga, lo regenera el
+primer build.
 
 ## Arranque
 - Arranca en BIOS legacy y UEFI x64 (Secure Boot debe estar DESACTIVADO)
@@ -216,18 +230,46 @@ ronda los 2 GB.
 
 ## Compilacion en GitHub Actions
 `.github/workflows/build-iso.yml` compila la ISO y la imagen USB en un runner
-de GitHub (es una VM completa, con root y `mount`). No hace falta
-apt-cacher-ng: `setup-msx.sh` detecta que el proxy no escucha y usa los
+`ubuntu-24.04` (es una VM completa, con root, `mount` y `mtools`). No hace
+falta apt-cacher-ng: `setup-msx.sh` detecta que el proxy no escucha y usa los
 mirrors directos de Debian.
 
-1. En GitHub, pestana **Actions** -> *Compilar ISO* -> **Run workflow**.
-2. Al terminar, `msxcore-live.iso`, `msxcore-live.img`, su `.sha256` y
-   `build.log` quedan en **Releases** (tag `live-AAAAMMDD-HHMMSS`).
+1. En GitHub: pestana **Actions** -> *Compilar ISO* -> **Run workflow**.
+2. Entradas del workflow:
+   - `data_mb`: tamano de la particion `MSXMEDIA` del `.img` (1024 por defecto)
+   - `publicar`: crear un Release con los artefactos (marcado por defecto)
+3. El job tarda unos 7 minutos: descarga ~600 MB de paquetes de Debian.
+4. Resultados:
+   - **Release** con tag `live-AAAAMMDD-HHMMSS`: `msxcore-live.iso`,
+     `msxcore-live.img`, `msxcore-live.img.sha256` y `build.log`
+   - **Artefacto** `msxcore-live-iso` con la ISO y el log, que caduca a los
+     7 dias (el Release no caduca)
+   - resumen del job con los `sha256sum` y el final de `build.log`
 
+Los pasos son los mismos que en local:
+
+    sudo ./setup-msx.sh
+    sudo ./build-msx.sh
+    sudo env DATA_MB=1024 ./tools/make-usb-img.sh
+    ./tools/ver-iso.sh
+
+En un repositorio publico los minutos de Actions son gratuitos, asi que cada
+compilacion no tiene coste.
+
+### Codespace en lugar de Actions
 Un Codespace normal **no** puede ejecutar `lb build`: el contenedor no es
-privilegiado y live-build necesita montar `/proc`, `/sys` y `/dev/pts`. En
-cambio `tools/make-usb-img.sh` si funciona sin privilegios (usa mtools con
+privilegiado y live-build necesita montar `/proc`, `/sys` y `/dev/pts`; solo
+funcionaria con un contenedor Docker privilegiado. En cambio
+`tools/make-usb-img.sh` si funciona sin privilegios (usa mtools con
 desplazamiento, sin `loop` ni `mount`).
+
+### Scripts y bits de ejecucion
+Los `.sh`, los hooks y los scripts de `config/includes.chroot/` se guardan con
+modo `100755`. Si se anaden desde Windows, git no ve el permiso (drvfs da 777
+a todo) y el workflow falla con `Permission denied`, o live-build ignora el
+hook. Hay que marcarlos a mano:
+
+    git update-index --chmod=+x ruta/al/script.sh
 
 ## Nota legal
 openMSX es software libre distribuido bajo licencia GPL. Los nombres y
