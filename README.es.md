@@ -217,10 +217,10 @@ Las capturas y el OCR de las pruebas quedan en `.test/`.
 falta apt-cacher-ng: `setup-msx.sh` detecta que el proxy no escucha y usa los
 mirrors directos de Debian.
 
-1. En GitHub: pestana **Actions** -> *Compilar ISO* -> **Run workflow**.
+1. En GitHub: pestana **Actions** -> *Build ISO* -> **Run workflow**.
 2. Entradas del workflow:
    - `data_mb`: tamano de la particion `MSXMEDIA` del `.img` (1024 por defecto)
-   - `publicar`: crear un Release con los artefactos (marcado por defecto)
+   - `publish`: crear un Release con los artefactos (marcado por defecto)
 3. El job tarda unos 7 minutos: descarga ~600 MB de paquetes de Debian.
 4. Resultados:
    - **Release** con tag `live-AAAAMMDD-HHMMSS`: `msxcore-live.iso`,
