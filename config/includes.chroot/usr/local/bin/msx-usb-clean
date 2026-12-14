@@ -1,0 +1,29 @@
+#!/bin/bash
+# Borra la carpeta que dejo una memoria USB en msx-media cuando ya no esta
+# montada. Se ejecuta de forma diferida desde msx-usb-umount, porque al
+# desconectar systemd puede tardar en desmontar y el rmdir inmediato falla.
+set -u
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export LANG=C
+
+BASE="${MSX_MEDIA_DIR:-/home/msx/msx-media}"
+t="${1:-}"
+[ -n "$t" ] || exit 0
+
+# Nunca tocar las carpetas de datos ni la raiz
+case "$t" in
+    "$BASE"|"$BASE/ROM"|"$BASE/CAS"|"$BASE/DSK"|"$BASE/UTILES") exit 0 ;;
+    "$BASE"/*) ;;
+    *) exit 0 ;;
+esac
+
+# Hasta 20 s: esperar a que systemd desmonte y borrar la carpeta vacia
+for i in $(seq 1 100); do
+    if ! mountpoint -q "$t"; then
+        rmdir "$t" 2>/dev/null && exit 0
+    fi
+    # A los 5 s, por si el desmontaje normal no ha llegado
+    [ "$i" -eq 25 ] && umount -l "$t" 2>/dev/null
+    sleep 0.2
+done
+exit 0

@@ -1,0 +1,7 @@
+#!/bin/sh
+# Lanza la sesion grafica del kiosco y registra la salida en la consola serie
+LOG=/dev/ttyS0
+[ -w "$LOG" ] || LOG=/dev/null
+exec >>"$LOG" 2>&1
+echo "KIOSK: iniciando startx $(date '+%F %T')"
+exec /usr/bin/startx /usr/bin/openbox-session -- :0 vt1 -keeptty -nolisten tcp

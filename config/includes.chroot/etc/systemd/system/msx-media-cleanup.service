@@ -1,0 +1,14 @@
+[Unit]
+Description=MSXCore Live: limpia carpetas residuales en MSXMEDIA
+After=local-fs.target
+DefaultDependencies=no
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/msx-media-cleanup
+StandardOutput=journal
+StandardError=journal
+TimeoutSec=180
+
+[Install]
+WantedBy=multi-user.target

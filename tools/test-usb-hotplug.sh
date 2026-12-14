@@ -1,0 +1,80 @@
+#!/bin/bash
+# Prueba la conexion en caliente de una memoria USB en la imagen MSX.
+# Conecta un pendrive vfat etiquetado JUEGOS y comprueba, al apagar, si
+# aparece (plug) o desaparece (unplug) la carpeta en la particion MSXMEDIA.
+# Uso: tools/test-usb-hotplug.sh plug | unplug
+set -uo pipefail
+
+MODE="${1:-plug}"
+IMG=/home/reytm2/MSXCore-Live/msxcore-live.img
+USB=/home/reytm2/juegos.img
+OUT=/home/reytm2/hotplug-$MODE
+rm -rf "$OUT"; mkdir -p "$OUT"
+
+[ -f "$IMG" ] || { echo "ERROR: falta $IMG"; exit 1; }
+if [ ! -f "$USB" ]; then
+    truncate -s 32M "$USB"
+    mkfs.vfat -n JUEGOS "$USB" >/dev/null
+    printf 'prueba de automontaje\n' > "$OUT/TEST.TXT"
+    mcopy -i "$USB" "$OUT/TEST.TXT" ::/TEST.TXT
+    echo "creada $USB (etiqueta JUEGOS)"
+fi
+
+qemu-system-x86_64 -m 2048 -smp 2 -accel tcg,thread=multi -cpu max \
+    -device qemu-xhci,id=xhci \
+    -drive id=usbdisk,if=none,format=raw,file="$IMG" \
+    -device usb-storage,drive=usbdisk,bootindex=1 \
+    -boot order=c -vga std -display none \
+    -monitor unix:"$OUT/monitor.sock",server,nowait \
+    -serial pty -net none -no-reboot > "$OUT/qemu.out" 2>&1 &
+QPID=$!
+
+PTS=""
+for i in $(seq 1 40); do
+    PTS=$(grep -o '/dev/pts/[0-9]*' "$OUT/qemu.out" 2>/dev/null | head -1)
+    [ -n "$PTS" ] && break; sleep 1
+done
+echo "QEMU pid=$QPID serial=$PTS modo=$MODE [$(date +%H:%M:%S)]"
+
+say() { echo "$*" | socat - UNIX-CONNECT:"$OUT/monitor.sock" >/dev/null 2>&1; }
+
+echo "--- esperando el arranque ---"
+for i in $(seq 1 100); do
+    timeout 1 cat "$PTS" >> "$OUT/serial.txt" 2>/dev/null
+    grep -q 'iniciando startx' "$OUT/serial.txt" && { echo "kiosco arrancado [$(date +%H:%M:%S)]"; break; }
+    sleep 3
+done
+sleep 15
+
+echo "--- conectando memoria JUEGOS ---"
+say "drive_add 0 if=none,id=hot,format=raw,file=$USB"
+say "device_add usb-storage,drive=hot,id=hotusb,bus=xhci.0"
+sleep 45
+
+if [ "$MODE" = "unplug" ]; then
+    echo "--- desconectando memoria ---"
+    say "device_del hotusb"
+    sleep 30
+    say "drive_del hot"
+    sleep 5
+fi
+
+say "screendump $OUT/final.ppm"; sleep 1
+if [ -s "$OUT/final.ppm" ]; then
+    convert "$OUT/final.ppm" -resize 800x "$OUT/final.png" 2>/dev/null
+    rm -f "$OUT/final.ppm"
+    echo "captura final: $OUT/final.png"
+fi
+
+echo "--- apagando ---"
+say "system_powerdown"
+for i in $(seq 1 60); do kill -0 "$QPID" 2>/dev/null || break; sleep 2; done
+say "quit" >/dev/null 2>&1
+sleep 2
+kill -9 "$QPID" 2>/dev/null
+
+echo "--- contenido de MSXMEDIA en la imagen ---"
+OFF=$((1220608 * 512))
+export MTOOLS_SKIP_CHECK=1
+mdir -i "$IMG@@$OFF" ::/ 2>&1 | sed '/^$/d'
+echo "=== fin $MODE [$(date +%H:%M:%S)] ==="

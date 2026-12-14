@@ -1,0 +1,17 @@
+#!/bin/bash
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+
+cd /opt/openmsx19
+dpkg -i ./openmsx-data_*.deb ./openmsx_*.deb
+
+VERSION=$(dpkg-query -W -f='${Version}' openmsx)
+echo "openMSX instalado: $VERSION"
+case "$VERSION" in
+    19.*) ;;
+    *) echo "ERROR: se esperaba openMSX 19.x y hay $VERSION" >&2; exit 1 ;;
+esac
+
+# Los .deb no se quedan en la imagen final
+cd /
+rm -rf /opt/openmsx19

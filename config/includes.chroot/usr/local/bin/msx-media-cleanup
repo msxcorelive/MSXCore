@@ -1,0 +1,48 @@
+#!/bin/bash
+# Limpia carpetas residuales en la particion MSXMEDIA al arrancar.
+#
+# Se conservan:
+#   - las carpetas de datos por defecto (ROM, CAS, DSK, UTILES)
+#   - las carpetas que son un punto de montaje activo (memoria USB conectada)
+#   - las carpetas que tienen cualquier contenido
+# Solo se borran carpetas VACIAS que no encajan en lo anterior: restos que
+# dejan las memorias USB montadas en ejecuciones anteriores.
+set -u
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export LANG=C
+
+BASE="${MSX_MEDIA_DIR:-/home/msx/msx-media}"
+
+# MSXMEDIA la monta udev al detectar el USB. Hasta que sea un montaje real de
+# tipo vfat, /home/msx/msx-media es una carpeta del sistema raiz: no se toca.
+media_ready() {
+    [ -d "$BASE" ] || return 1
+    [ "$(findmnt -no FSTYPE -M "$BASE" 2>/dev/null)" = "vfat" ]
+}
+for _ in $(seq 1 120); do
+    media_ready && break
+    sleep 1
+done
+media_ready || exit 0
+
+for d in "$BASE"/*/; do
+    [ -d "$d" ] || continue
+    name=$(basename "$d")
+
+    # Carpetas de datos del sistema: nunca se tocan
+    case "$name" in
+        ROM|CAS|DSK|UTILES) continue ;;
+    esac
+
+    # Memoria montada en este momento: se conserva
+    mountpoint -q "$d" && continue
+
+    # Con contenido (ficheros o subcarpetas): se conserva
+    if [ -n "$(ls -A "$d" 2>/dev/null)" ]; then
+        continue
+    fi
+
+    rmdir "$d" 2>/dev/null || true
+done
+
+exit 0

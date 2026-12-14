@@ -1,0 +1,3 @@
+xset s off -dpms
+unclutter -idle 1 -root &
+/home/msx/.local/bin/start-openmsx.sh &

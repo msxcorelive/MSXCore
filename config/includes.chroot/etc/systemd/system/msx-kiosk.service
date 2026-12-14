@@ -1,0 +1,22 @@
+[Unit]
+Description=MSX kiosk (Xorg + openbox + openMSX)
+After=systemd-user-sessions.service systemd-logind.service
+Conflicts=getty@tty1.service
+Before=getty@tty1.service
+
+[Service]
+Type=simple
+User=msx
+Environment=HOME=/home/msx
+Environment=XDG_SESSION_TYPE=x11
+WorkingDirectory=/home/msx
+ExecStart=/usr/local/bin/msx-kiosk-start
+StandardInput=tty
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

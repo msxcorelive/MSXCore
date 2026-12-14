@@ -1,0 +1,94 @@
+#!/bin/bash
+# Monta una memoria USB como una carpeta dentro de msx-media (nombre = etiqueta)
+set -u
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export LANG=C
+
+BASE="${MSX_MEDIA_DIR:-/home/msx/msx-media}"
+DEV="${1:-}"
+[ -n "$DEV" ] || exit 0
+DEVNAME="${DEV##*/}"
+
+# En el arranque, la particion MSXMEDIA puede tardar un momento en montarse.
+# Se espera antes de crear la carpeta para que no quede debajo de ella y
+# desaparezca al montarse MSXMEDIA encima.
+n=0
+while ! mountpoint -q "$BASE" && [ "$n" -lt 40 ]; do
+    sleep 0.25
+    n=$((n + 1))
+done
+
+# La etiqueta puede traer espacios o caracteres raros: se limpia para poder
+# usarla como nombre de carpeta.
+label="${ID_FS_LABEL:-}"
+name=$(printf '%s' "$label" | tr -c 'A-Za-z0-9._-' '-' | sed -e 's/^[-.]*//' -e 's/[-.]*$//')
+[ -n "$name" ] || name="$DEVNAME"
+
+# No tapar las carpetas de datos que ya hay en MSXMEDIA (FAT no distingue
+# mayusculas, asi que la comprobacion tambien las ignora)
+case "${name^^}" in
+    ROM|CAS|DSK|UTILES) name="USB-$name" ;;
+esac
+
+# Si el nombre ya esta usado por otra memoria, se numera
+mp="$BASE/$name"
+i=2
+while [ -e "$mp" ]; do
+    if [ -d "$mp" ] && ! mountpoint -q "$mp" && [ -z "$(ls -A "$mp" 2>/dev/null)" ]; then
+        break   # carpeta vacia que dejo un USB anterior: se reutiliza
+    fi
+    mp="$BASE/$name-$i"
+    i=$((i + 1))
+done
+
+mkdir -p "$mp" 2>/dev/null || exit 1
+chown 1000:1000 "$mp" 2>/dev/null || true
+
+# Se recuerda el punto de montaje: al desconectar, systemd puede desmontar
+# antes de que corra la regla udev de "remove" y ya no apareceria en mountinfo.
+mkdir -p /run/msx-usb 2>/dev/null || true
+printf '%s\n' "$mp" > "/run/msx-usb/$DEVNAME" 2>/dev/null || true
+
+fs="${ID_FS_TYPE:-}"
+[ -n "$fs" ] || fs=$(blkid -o value -s TYPE "$DEV" 2>/dev/null || true)
+
+# Tipo y opciones de montaje segun el sistema de archivos.
+#  - NTFS: blkid lo identifica como "ntfs", pero el driver del kernel de
+#    Linux 6.12 se llama "ntfs3" y la imagen NO trae el helper /sbin/mount.ntfs
+#    (ntfs-3g no esta instalado). Sin forzar el tipo, mount falla y la unidad
+#    no se monta. Por eso se pasa siempre --type=ntfs3.
+typeopt=""
+opts=""
+ntfs=0
+case "$fs" in
+    vfat|exfat)
+        typeopt="--type=$fs"
+        opts="--options=uid=1000,gid=1000,umask=0000"
+        ;;
+    ntfs|ntfs3)
+        typeopt="--type=ntfs3"
+        opts="--options=uid=1000,gid=1000,umask=0000"
+        ntfs=1
+        ;;
+    ext4|ext3|ext2)
+        typeopt="--type=$fs"
+        opts="--options=noatime"
+        ;;
+esac
+
+# systemd-udevd corre con PrivateMounts=yes: un mount directo no llegaria al
+# sistema, hay que pedirselo a systemd. --no-block evita bloquear udev.
+"${SYSTEMD_MOUNT:-/usr/bin/systemd-mount}" --no-block --collect \
+    $typeopt $opts "$DEV" "$mp"
+
+# ntfs3 se niega a montar en lectura/escritura un volumen marcado como sucio
+# (Windows apagado con inicio rapido). A los 6 s se comprueba si quedo
+# montado y, si no, se reintenta en solo lectura para poder usar las ROMs.
+if [ "$ntfs" = 1 ]; then
+    systemd-run --no-block --collect --on-active=6 \
+        --unit="msx-usb-ro-$DEVNAME-$$" \
+        /bin/sh -c "mountpoint -q '$mp' || mount -t ntfs3 -o ro,uid=1000,gid=1000,umask=0000 '$DEV' '$mp'" \
+        >/dev/null 2>&1 || true
+fi
+
+exit 0

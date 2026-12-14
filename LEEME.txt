@@ -1,0 +1,71 @@
+MSXCore Live - copia completa para compilar (MSXCore_LIVE-cloud)
+===============================================================
+
+Contenido
+---------
+  setup-msx.sh                    genera config/ y README.md a partir de assets/
+  build-msx.sh                    compila la ISO (lb build) y la renombra
+  tools/                          scripts de imagen USB, pruebas y verificacion
+  assets/                         fuentes: menu F8/META, hooks, scripts, perfiles de maquina
+  vendor/openmsx19/               paquetes .deb de openMSX 19.1 (Ubuntu 24.04)
+  config/                         configuracion de live-build ya generada
+  cache/                          cache de live-build (ver abajo)
+  cache/bootstrap.tar             arbol base de debootstrap (se restaura solo)
+  apt-cacher-ng-cache/            cache del proxy apt (~940 MB)
+  restaurar-cache-apt-cacher-ng.sh  restaura la cache del proxy (sudo)
+  download/                       artefactos listos para usar
+      msxcore-live.iso            ISO hibrida (BIOS y UEFI)
+      msxcore-live.img            imagen para pendrive/USB
+      README.md / README.pdf      documentacion
+      SHA256SUMS                  hashes de los cuatro ficheros
+
+Que NO se incluye (se regenera al compilar)
+-------------------------------------------
+  chroot/, binary/, .build/, squashfs-root/ y los .iso/.img de la raiz.
+  cache/indices.bootstrap/         indices con prefijo 127.0.0.1:3142; la cache
+                                   de indices esta desactivada (LB_CACHE_INDICES=false)
+  cache/installer_debian-installer/  el instalador esta desactivado (LB_DEBIAN_INSTALLER=none)
+
+Requisitos
+----------
+  Debian 13 (trixie) o Ubuntu reciente, 64 bits, root/sudo, ~10 GB libres.
+  Paquetes: live-build, debootstrap, squashfs-tools, xorriso, mtools,
+            dosfstools, isolinux/syslinux-common, pandoc + weasyprint (solo PDF).
+
+Compilar
+--------
+  cd MSXCore_LIVE-cloud
+
+  # Opcional: restaura la cache del proxy para compilar sin descargar de nuevo
+  sudo ./restaurar-cache-apt-cacher-ng.sh
+
+  # Solo si has modificado algo en assets/: regenera config/ y README.md
+  sudo ./setup-msx.sh
+
+  lb config
+  sudo ./build-msx.sh
+
+  El resultado es msxcore-live.iso. La imagen USB se genera con:
+  sudo ./tools/make-usb-img.sh     -> msxcore-live.img
+
+Notas sobre las caches
+----------------------
+  cache/ acelera el debootstrap y la instalacion de paquetes: live-build la
+  reutiliza entre builds y no la borra.
+  cache/bootstrap.tar se extrae automaticamente a cache/bootstrap/ al compilar.
+  Se guarda como tar porque contiene nodos de /dev que NTFS y las nubes no
+  admiten.
+  apt-cacher-ng-cache/ acelera apt durante el build (indices y .deb). Si
+  apt-cacher-ng no esta escuchando en 127.0.0.1:3142, build-msx.sh aparta
+  config/apt/apt.conf y compila con los mirrors directos, sin fallar.
+  El proxy nunca queda dentro de la ISO: live-build elimina config/apt/apt.conf
+  de la imagen final, que usa los mirrors reales de Debian.
+
+Verificar la copia
+------------------
+  cd download && sha256sum -c SHA256SUMS
+
+Sobre la tecla Windows del menu
+-------------------------------
+  En openMSX la tecla Windows/Start es LSUPER/RSUPER (META es solo el
+  modificador). El menu responde a F8 y a la tecla Windows.
