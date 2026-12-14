@@ -64,17 +64,11 @@ jobs:
             build.log
           retention-days: 7
 
-      - name: Publicar Release
+      - name: Publicar Release (tools/publish-release.sh)
         if: ${{ inputs.publicar }}
         env:
           GH_TOKEN: ${{ github.token }}
+          DATA_MB: ${{ inputs.data_mb }}
         run: |
-          TAG="live-$(date -u +%Y%m%d-%H%M%S)"
-          gh release create "$TAG" \
-            --title "MSXCore Live $TAG" \
-            --notes "Compilado por GitHub Actions desde ${GITHUB_SHA} ($(date -u -Is)). Particion MSXMEDIA: ${{ inputs.data_mb }} MiB." \
-            msxcore-live.iso \
-            msxcore-live.img \
-            msxcore-live.img.sha256 \
-            build.log
-          echo "Release: https://github.com/${{ github.repository }}/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
+          ./tools/publish-release.sh | tee /tmp/release.txt
+          echo "Release: $(tail -n 1 /tmp/release.txt)" >> "$GITHUB_STEP_SUMMARY"

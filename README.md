@@ -1,276 +1,273 @@
 # MSXCore Live (openMSX 19.1)
 
-Distribucion live minimalista basada en Debian 13 (trixie) que arranca
-directamente openMSX en pantalla completa, pensada para PC de 2012 en
-adelante, con arranque BIOS legacy y UEFI x64.
+**English** | [Español](README.es.md)
 
-Incluye openMSX **19.1**, el paquete de Ubuntu 24.04 "noble" (compatible con
-Debian 13), en lugar de openMSX 20. El resto de la configuracion, menus,
-perfiles de maquina y automontaje es propio de MSXCore Live.
+Minimal live distribution based on Debian 13 (trixie) that boots straight into
+openMSX in fullscreen, aimed at PCs from 2012 onwards, with legacy BIOS and
+UEFI x64 boot.
 
-- Equipo (hostname): **MSXCORE**
-- Usuario: **msx** / Contrasena: **msxcore**
-- Perfiles de maquina: **MSX2_MSXCore** (por defecto) y **MSX1_MSXCore**
+It ships openMSX **19.1**, the Ubuntu 24.04 "noble" package (compatible with
+Debian 13), instead of openMSX 20. The menus, machine profiles and USB
+automount are specific to MSXCore Live.
 
-## Descarga
+- Host (hostname): **MSXCORE**
+- User: **msx** / Password: **msxcore**
+- Machine profiles: **MSX2_MSXCore** (default) and **MSX1_MSXCore**
 
-La ISO y la imagen para USB las compila GitHub Actions (ver
-[Compilacion en GitHub Actions](#compilacion-en-github-actions)). Estos
-enlaces apuntan siempre a la **ultima** compilacion:
+## Download
 
-| Fichero                   | Tamano          | Uso                               | Descarga |
-|---------------------------|-----------------|-----------------------------------|----------|
-| `msxcore-live.iso`        | 633.339.904 B   | ISO hibrida (CD o USB, BIOS/UEFI) | [descargar](https://github.com/msxcorelive/MSXCore/releases/latest/download/msxcore-live.iso) |
-| `msxcore-live.img`        | 1.707.081.728 B | Imagen para USB (ISO + MSXMEDIA)  | [descargar](https://github.com/msxcorelive/MSXCore/releases/latest/download/msxcore-live.img) |
-| `msxcore-live.img.sha256` | 83 B            | Suma SHA-256 del `.img`           | [descargar](https://github.com/msxcorelive/MSXCore/releases/latest/download/msxcore-live.img.sha256) |
-| `build.log`               | ~200 KB         | Log de la compilacion             | [descargar](https://github.com/msxcorelive/MSXCore/releases/latest/download/build.log) |
+The ISO and the USB image are built by GitHub Actions (see
+[Building on GitHub Actions](#building-on-github-actions)). These links always
+point to the **latest** build:
 
-Todas las versiones, con fecha y notas: [Releases](https://github.com/msxcorelive/MSXCore/releases).
+| File                      | Size            | Purpose                             | Download |
+|---------------------------|-----------------|-------------------------------------|----------|
+| `msxcore-live.iso`        | 633,339,904 B   | Hybrid ISO (CD or USB, BIOS/UEFI)   | [download](https://github.com/msxcorelive/MSXCore/releases/latest/download/msxcore-live.iso) |
+| `msxcore-live.img`        | 1,707,081,728 B | USB image (ISO + MSXMEDIA)          | [download](https://github.com/msxcorelive/MSXCore/releases/latest/download/msxcore-live.img) |
+| `msxcore-live.img.sha256` | 83 B            | SHA-256 checksum of the `.img`      | [download](https://github.com/msxcorelive/MSXCore/releases/latest/download/msxcore-live.img.sha256) |
+| `build.log`               | ~200 KB         | Build log                           | [download](https://github.com/msxcorelive/MSXCore/releases/latest/download/build.log) |
 
-Verificar la descarga:
+All versions, with dates and notes: [Releases](https://github.com/msxcorelive/MSXCore/releases).
 
-    sha256sum -c msxcore-live.img.sha256            # Linux, macOS y WSL
-    certutil -hashfile msxcore-live.img SHA256      # Windows (comparar a mano)
+Verify the download:
 
-Para la ISO no se publica `.sha256`, basta con calcularla y compararla con el
-resumen del job en la pestana Actions:
+    sha256sum -c msxcore-live.img.sha256            # Linux, macOS and WSL
+    certutil -hashfile msxcore-live.img SHA256      # Windows (compare by hand)
+
+No checksum file is published for the ISO; compute it and compare it with the
+job summary on the Actions tab:
 
     sha256sum msxcore-live.iso
 
-`msxcore-live.img` es una imagen dispersa: ocupa ~600 MiB reales en disco
-aunque su tamano logico sea 1,6 GiB. `cache/` (~988 MiB) son los paquetes e
-indices para recompilar: **no** se versiona ni se descarga, lo regenera el
-primer build.
+`msxcore-live.img` is a sparse image: it takes ~600 MiB of real disk space even
+though its logical size is 1.6 GiB. `cache/` (~988 MiB) holds the packages and
+indexes needed to rebuild: it is **not** versioned or downloaded, the first
+build recreates it.
 
-## Arranque
-- Arranca en BIOS legacy y UEFI x64 (Secure Boot debe estar DESACTIVADO)
-- Menu de texto tradicional, sin tema: autoarranque a los 5 segundos en la
-  entrada "MSX - Live"; la segunda entrada es "MSX - Live (modo seguro)"
-- systemd inicia `msx-kiosk.service` -> Xorg + openbox + openMSX fullscreen
-- Si la sesion grafica se cierra, el servicio la reinicia sola
+## Boot
+- Boots on legacy BIOS and UEFI x64 (Secure Boot must be DISABLED)
+- Plain text menu, no theme: 5 second timeout to the "MSX - Live" entry; the
+  second entry is "MSX - Live (safe mode)"
+- systemd starts `msx-kiosk.service` -> Xorg + openbox + fullscreen openMSX
+- If the graphical session exits, the service restarts it
 
-## Maquina MSX por defecto
-- Arranca en **MSX2** con el perfil `MSX2_MSXCore` (Philips NMS 8250)
-- **F8** o la **tecla Windows/Start** abren el menu rapido: General Menu / MSX2 (default) / MSX1 / Reset MSX / Close menu
-- La barra de menu completa de openMSX 19.1 (Machine, Media, ...) aparece al
-  mover el raton a la parte superior de la pantalla
+## Default MSX machine
+- Boots into **MSX2** with the `MSX2_MSXCore` profile
+- **F8** or the **Windows/Start key** open the quick menu: General Menu /
+  MSX2 (default) / MSX1 / Reset MSX / Close menu
+- The full openMSX 19.1 menu bar (Machine, Media, ...) shows up when the mouse
+  reaches the top of the screen
 
-Perfiles disponibles:
-- `MSX2_MSXCore` (por defecto): perfil MSX2 (Philips NMS 8250)
-- `MSX1_MSXCore`: perfil MSX1
+Available profiles:
+- `MSX2_MSXCore` (default): MSX2 profile
+- `MSX1_MSXCore`: MSX1 profile
 
-## Teclas y consola
-- **F8** o la **tecla Windows/Start**: menu rapido; **General Menu** (primera
-  opcion) abre el menu principal de openMSX (Machine, Media, Settings, ...)
-- Teclado en **English (US, intl., with dead keys)** en Xorg y en consola:
-  tildes y enie mediante teclas muertas
-- **F10**: consola de openMSX
-- **Ctrl+Alt+F2**: consola del sistema (tty2), usuario `msx`, contrasena `msxcore`
-- `sudo` sin contrasena
-- **Alt+F4**: desactivado a proposito; no cierra openMSX (evita perder el kiosco)
+## Keys and console
+- **F8** or the **Windows/Start key**: quick menu; **General Menu** (first
+  entry) opens the main openMSX menu (Machine, Media, Settings, ...)
+- Keyboard is **English (US, intl., with dead keys)** in Xorg and on the
+  console: accents and enye through dead keys
+- **F10**: openMSX console
+- **Ctrl+Alt+F2**: system console (tty2), user `msx`, password `msxcore`
+- `sudo` without password
+- **Alt+F4**: disabled on purpose; it does not close openMSX (avoids losing
+  the kiosk)
 
-El kiosco de tty1 lo lanza `msx-kiosk.service` (entra en conflicto con
-`getty@tty1`). Las consolas tty1-tty6 **no tienen autologin**: el parametro
-`noautologin` del cmdline desactiva el autologin que live-config crearia por
-defecto, de modo que tty2 pide usuario y contrasena con normalidad.
+The tty1 kiosk is started by `msx-kiosk.service` (it conflicts with
+`getty@tty1`). Consoles tty1-tty6 have **no autologin**: the `noautologin`
+cmdline parameter disables the autologin live-config would create by default,
+so tty2 asks for user and password as usual.
 
-## Sonido
-Al arrancar, el mezclador del sistema (ALSA) se pone al **100 %** y sin
-silencio: en algunos portatiles el nivel inicial deja el sonido casi inaudible
-y el kiosco no tiene control de volumen. openMSX mantiene su propio volumen en
-el valor por defecto (**75 %**); se puede cambiar desde la consola de openMSX
-(F10) con `set volume <0-100>`.
+## Sound
+On boot the system mixer (ALSA) is set to **100 %** and unmuted: on some
+laptops the initial level leaves the sound almost inaudible and the kiosk has
+no volume control. openMSX keeps its own volume at the default value
+(**75 %**); it can be changed from the openMSX console (F10) with
+`set volume <0-100>`.
 
-## Particion de medios (MSXMEDIA)
-La imagen para USB (`msxcore-live.img`) incluye una particion FAT32 con etiqueta
-`MSXMEDIA` que se monta al arrancar en `/home/msx/msx-media`. Al inicio se
-borran las carpetas **vacias** que hayan dejado memorias USB de ejecuciones
-anteriores; se conservan `ROM`, `CAS`, `DSK`, `UTILES`, las carpetas con
-contenido y las de memorias conectadas en ese momento. Desde Windows,
-macOS o Linux aparece como una unidad normal con estas carpetas:
+## Media partition (MSXMEDIA)
+The USB image (`msxcore-live.img`) includes a FAT32 partition labelled
+`MSXMEDIA` that is mounted at boot on `/home/msx/msx-media`. On startup the
+**empty** folders left behind by USB sticks from previous runs are removed;
+`ROM`, `CAS`, `DSK`, `UTILES`, folders with content and the sticks connected
+at that moment are kept. From Windows, macOS or Linux it shows up as a normal
+drive with these folders:
 
     ROM/    CAS/    DSK/    UTILES/
 
-Copia ahi las ROMs de cartucho, las cintas (CAS) y los discos (DSK) y estaran
-disponibles en openMSX desde el menu **Media**. Al ser FAT32 se puede escribir
-desde cualquier sistema operativo. En Windows aparece como una unidad mas; si
-no se le asigna letra automaticamente, asignala desde Administracion de discos.
+Copy cartridge ROMs, tapes (CAS) and disks (DSK) there and they will be
+available in openMSX from the **Media** menu. Being FAT32 it can be written
+from any operating system. On Windows it appears as one more drive; if no
+letter is assigned automatically, assign one from Disk Management.
 
-## Dispositivos USB externos
-Cualquier otra memoria USB (vfat/exfat/ntfs/ext2-4), con o sin tabla de
-particiones, que se conecte antes o despues del arranque se monta sola como
-una carpeta dentro de `/home/msx/msx-media`, usando el nombre de su etiqueta
-(o `sdb1` si no tiene). Un pendrive etiquetado `JUEGOS` aparece en
-`/home/msx/msx-media/JUEGOS`, junto a `ROM`, `CAS`, `DSK` y `UTILES`, y se
-puede abrir desde el menu **Media** de openMSX. Si la etiqueta coincide con
-una de esas carpetas se monta como `USB-<etiqueta>` para no taparlas, y si
-hay varias memorias con la misma etiqueta se numeran (`JUEGOS-2`,
-`JUEGOS-3`, ...). Al desconectar la memoria se desmonta y la carpeta vacia
-desaparece.
+## External USB devices
+Any other USB stick (vfat/exfat/ntfs/ext2-4), with or without a partition
+table, connected before or after boot is mounted automatically as a folder
+inside `/home/msx/msx-media`, using its label as name (or `sdb1` if it has
+none). A stick labelled `JUEGOS` shows up as `/home/msx/msx-media/JUEGOS`,
+next to `ROM`, `CAS`, `DSK` and `UTILES`, and can be opened from the openMSX
+**Media** menu. If the label matches one of those folders it is mounted as
+`USB-<label>` so it does not shadow them, and several sticks with the same
+label are numbered (`JUEGOS-2`, `JUEGOS-3`, ...). Unplugging the stick
+unmounts it and the empty folder disappears.
 
-Solo se consideran dispositivos USB. Se excluyen la particion `persistence`
-(la gestiona live-boot), `MSXMEDIA` (se monta en la raiz de `msx-media`) y la
-particion EFI (tipo 0xEF / GUID EFI).
+Only USB devices are considered. The `persistence` partition (handled by
+live-boot), `MSXMEDIA` (mounted at the root of `msx-media`) and the EFI
+partition (type 0xEF / EFI GUID) are excluded.
 
-## Grabar el USB
-`msxcore-live.img` es la imagen para memoria USB y **no incluye el instalador de
-Debian**: es solo el sistema live con la particion de medios. Sobrescribe todo
-el contenido de la memoria.
+## Writing the USB stick
+`msxcore-live.img` is the USB stick image and **does not include the Debian
+installer**: it is only the live system with the media partition. It
+overwrites the whole content of the stick.
 
 - Linux: `sudo ./tools/flash-usb.sh /dev/sdX`
-  (o `sudo dd if=msxcore-live.img of=/dev/sdX bs=4M status=progress conv=fsync`)
-- Windows: Rufus en modo DD o Win32DiskImager, eligiendo `msxcore-live.img`
-- Requiere una memoria de al menos 2 GB
+  (or `sudo dd if=msxcore-live.img of=/dev/sdX bs=4M status=progress conv=fsync`)
+- Windows: Rufus in DD mode or Win32DiskImager, selecting `msxcore-live.img`
+- Requires a stick of at least 2 GB
 
-`tools/make-usb-img.sh` genera la imagen a partir de la ISO; el tamano de la
-particion de medios se ajusta con la variable `DATA_MB` (1 GB por defecto):
+`tools/make-usb-img.sh` builds the image from the ISO; the size of the media
+partition is set with the `DATA_MB` variable (1 GB by default):
 
     sudo ./tools/make-usb-img.sh
     DATA_MB=2048 sudo ./tools/make-usb-img.sh
 
-## Instalador de Debian (no incluido)
-Esta version se configura con `--debian-installer none`: la ISO solo lleva el
-sistema live y el menu ofrece unicamente "MSX - Live" y el modo seguro. No hay
-entrada "Instalar" ni particionado guiado.
-
-Para una variante con instalador:
-
-1. En `setup-msx.sh`, cambiar `--debian-installer none` por
-   `--debian-installer live`.
-2. Ejecutar `sudo ./setup-msx.sh` y `sudo ./build-msx.sh`.
-
-live-build anade entonces las entradas de instalacion a GRUB y a syslinux
-(`menu.cfg` incluye `install.cfg`). Los ficheros del instalador ya estan
-descargados en `cache/installer_debian-installer` (vmlinuz, initrd en modo
-texto y variante GTK), asi que no hay que bajarlos otra vez salvo que Debian
-publique un point release nuevo de trixie.
-
-## Persistencia (opcional, en el USB)
-1. Grabar `msxcore-live.img` con `dd` o Rufus en modo DD.
-2. Crear otra particion con etiqueta `persistence` (ext4).
-3. Dentro crear `persistence.conf` con:
+## Persistence (optional, on the USB stick)
+1. Write `msxcore-live.img` with `dd` or Rufus in DD mode.
+2. Create another partition labelled `persistence` (ext4).
+3. Inside it create `persistence.conf` with:
 
        / union
 
-4. Los cambios del sistema se guardaran ahi.
+4. System changes will be stored there.
 
-## Estructura del proyecto
-    assets/machines/           perfiles de maquina de openMSX
-    assets/scripts/            menu F8 de openMSX
-    assets/udev/               reglas de automontaje USB
-    assets/usb/                scripts de montaje de memorias USB
-    assets/bootloaders/        plantilla del menu de syslinux (BIOS)
-    vendor/openmsx19/          paquetes .deb de openMSX 19.1
-    config/package-lists/      listas de paquetes del sistema
-    config/hooks/live/         hooks de personalizacion del chroot
-    config/includes.chroot/    archivos que se copian tal cual a la imagen
-    config/bootloaders/        menus de arranque (syslinux y grub)
-    setup-msx.sh               genera/regenera config/, README y hook
-    build-msx.sh               compila la ISO (resultado en build.log)
-    tools/                     verificacion, pruebas en QEMU y utilidades USB
-    cache/                     cache de paquetes de live-build
-    msxcore-live.img             imagen para USB (generada)
-    msxcore-live.iso             ISO hibrida (generada)
+## Project layout
+    assets/machines/           openMSX machine profiles
+    assets/scripts/            openMSX F8 menu
+    assets/udev/               USB automount rules
+    assets/usb/                USB stick mount scripts
+    assets/bootloaders/        syslinux (BIOS) menu template
+    vendor/openmsx19/          openMSX 19.1 .deb packages
+    config/package-lists/      system package lists
+    config/hooks/live/         chroot customisation hooks
+    config/includes.chroot/    files copied verbatim into the image
+    config/bootloaders/        boot menus (syslinux and grub)
+    .github/workflows/         GitHub Actions build (build-iso.yml)
+    setup-msx.sh               generates/regenerates config/ and the hooks
+    build-msx.sh               builds the ISO (result in build.log)
+    tools/                     verification, QEMU tests and USB utilities
+    cache/                     live-build package cache
+    msxcore-live.img           USB image (generated)
+    msxcore-live.iso           hybrid ISO (generated)
 
-`chroot/` y `binary/` son directorios intermedios de live-build. No se
-conservan en el proyecto limpio: el siguiente `build-msx.sh` los recrea a
-partir de `cache/`.
+`chroot/` and `binary/` are intermediate live-build directories. They are not
+kept in the clean project: the next `build-msx.sh` recreates them from
+`cache/`.
 
-## Compilacion
-Requisitos: WSL2 (Ubuntu/Debian) o Debian 13, root, ~8 GB libres y, la primera
-vez, conexion a Internet. `setup-msx.sh` instala las dependencias (xorriso,
-squashfs-tools, mtools, dosfstools, qemu-system-x86, ovmf, socat, imagemagick,
-etc.) y el `live-build` de Debian 13 (el de Ubuntu no soporta UEFI).
+`README.md` (English) is the main documentation; `README.es.md` is the Spanish
+version. Both are plain repository files, nothing regenerates them.
 
-    sudo ./setup-msx.sh              # dependencias + config/ + README
-    sudo ./build-msx.sh              # compila la ISO (log en build.log)
-    sudo ./tools/make-usb-img.sh     # genera msxcore-live.img + .sha256
+## Build
+Requirements: WSL2 (Ubuntu/Debian) or Debian 13, root, ~8 GB free and, the
+first time, Internet access. `setup-msx.sh` installs the dependencies
+(xorriso, squashfs-tools, mtools, dosfstools, qemu-system-x86, ovmf, socat,
+imagemagick, etc.) and the Debian 13 `live-build` (the Ubuntu one does not
+support UEFI).
 
-Nota: `setup-msx.sh` regenera `README.md` a partir del bloque
-`cat > "$PROJ"/README.md` que contiene; para cambiar la documentacion hay que
-editar ese bloque.
+    sudo ./setup-msx.sh              # dependencies + config/
+    sudo ./build-msx.sh              # builds the ISO (log in build.log)
+    sudo ./tools/make-usb-img.sh     # writes msxcore-live.img + .sha256
 
-## Cache y recompilacion
-`cache/` conserva lo necesario para recompilar sin volver a descargar:
+To publish those files as a GitHub release (needs the `gh` CLI authenticated):
 
-    cache/packages.bootstrap/          paquetes del debootstrap
-    cache/packages.chroot/             paquetes del sistema live
-    cache/packages.binary/             paquetes de la fase binary
-    cache/bootstrap/ (o .tar)          arbol base de debootstrap
-    cache/contents.chroot/             cache de listas de ficheros
-    cache/installer_debian-installer/  instalador (variante futura)
-    vendor/openmsx19/                  paquetes .deb de openMSX 19.1
+    ./tools/publish-release.sh
 
-El build descarga a traves de `apt-cacher-ng` (127.0.0.1:3142) y restaura
-estas caches, de modo que un rebuild no vuelve a descargar los paquetes ya
-cacheados. Desde cero (sin `chroot/` ni `binary/`) tarda unos 10-15 minutos.
+## Cache and rebuilds
+`cache/` keeps what is needed to rebuild without downloading again:
 
-`apt-cacher-ng` es opcional: si no esta escuchando, `build-msx.sh` aparta
-`config/apt/apt.conf` y compila con los mirrors directos de Debian.
+    cache/packages.bootstrap/          debootstrap packages
+    cache/packages.chroot/             live system packages
+    cache/packages.binary/             binary phase packages
+    cache/bootstrap/ (or .tar)         debootstrap base tree
+    cache/contents.chroot/             file list cache
+    vendor/openmsx19/                  openMSX 19.1 .deb packages
 
-## Pruebas en QEMU
-    ./tools/ver-iso.sh                  # valida la ISO sin arrancarla
-    ./tools/test-iso.sh bios            # arranca la ISO en QEMU (BIOS)
-    ./tools/test-iso.sh uefi            # arranca la ISO en QEMU (UEFI)
-    ./tools/test-iso.sh stop            # detiene la instancia de prueba
-    ./tools/test-usb.sh bios|uefi       # prueba msxcore-live.img como USB
-    ./tools/test-usb-hotplug.sh plug    # monta un pendrive JUEGOS
-    ./tools/test-usb-hotplug.sh unplug  # lo desconecta y verifica la limpieza
+The build downloads through `apt-cacher-ng` (127.0.0.1:3142) and restores these
+caches, so a rebuild does not download already cached packages again. From
+scratch (no `chroot/`, no `binary/`) it takes about 10-15 minutes.
 
-Las capturas y el OCR de las pruebas quedan en `.test/`.
+`apt-cacher-ng` is optional: if it is not listening, `build-msx.sh` moves
+`config/apt/apt.conf` aside and builds with the Debian mirrors directly;
+`setup-msx.sh` detects the same and configures `lb config` the same way.
 
-## Empaquetado
-Para archivar el proyecto completo (fuentes, cache y artefactos):
+## QEMU tests
+    ./tools/ver-iso.sh                  # validates the ISO without booting it
+    ./tools/test-iso.sh bios            # boots the ISO in QEMU (BIOS)
+    ./tools/test-iso.sh uefi            # boots the ISO in QEMU (UEFI)
+    ./tools/test-iso.sh stop            # stops the test instance
+    ./tools/test-usb.sh bios|uefi       # tests msxcore-live.img as a USB stick
+    ./tools/test-usb-hotplug.sh plug    # mounts a JUEGOS stick
+    ./tools/test-usb-hotplug.sh unplug  # unplugs it and checks the cleanup
 
-    cd /home/reytm2
-    zip -r -y msx-linux.zip msx-linux
+Screenshots and test OCR output are left in `.test/`.
 
-`-y` conserva los enlaces simbolicos de `cache/bootstrap`. El ZIP resultante
-ronda los 2 GB.
+## Building on GitHub Actions
+`.github/workflows/build-iso.yml` builds the ISO and the USB image on an
+`ubuntu-24.04` runner (a full VM: root, `mount` and `mtools` available).
+apt-cacher-ng is not needed: `setup-msx.sh` notices the proxy is not listening
+and uses the Debian mirrors directly.
 
-## Compilacion en GitHub Actions
-`.github/workflows/build-iso.yml` compila la ISO y la imagen USB en un runner
-`ubuntu-24.04` (es una VM completa, con root, `mount` y `mtools`). No hace
-falta apt-cacher-ng: `setup-msx.sh` detecta que el proxy no escucha y usa los
-mirrors directos de Debian.
+1. On GitHub: **Actions** tab -> *Compilar ISO* -> **Run workflow**.
+2. Workflow inputs:
+   - `data_mb`: size of the `MSXMEDIA` partition in the `.img` (1024 by default)
+   - `publicar`: create a Release with the artefacts (ticked by default)
+3. The job takes about 7 minutes: it downloads ~600 MB of Debian packages.
+4. Results:
+   - **Release** tagged `live-AAAAMMDD-HHMMSS` with `msxcore-live.iso`,
+     `msxcore-live.img`, `msxcore-live.img.sha256` and `build.log`
+   - **Artifact** `msxcore-live-iso` with the ISO and the log, expiring after
+     7 days (the Release does not expire)
+   - job summary with the `sha256sum` values and the end of `build.log`
 
-1. En GitHub: pestana **Actions** -> *Compilar ISO* -> **Run workflow**.
-2. Entradas del workflow:
-   - `data_mb`: tamano de la particion `MSXMEDIA` del `.img` (1024 por defecto)
-   - `publicar`: crear un Release con los artefactos (marcado por defecto)
-3. El job tarda unos 7 minutos: descarga ~600 MB de paquetes de Debian.
-4. Resultados:
-   - **Release** con tag `live-AAAAMMDD-HHMMSS`: `msxcore-live.iso`,
-     `msxcore-live.img`, `msxcore-live.img.sha256` y `build.log`
-   - **Artefacto** `msxcore-live-iso` con la ISO y el log, que caduca a los
-     7 dias (el Release no caduca)
-   - resumen del job con los `sha256sum` y el final de `build.log`
-
-Los pasos son los mismos que en local:
+Every step is a script, so the same commands work locally and the workflow
+only orchestrates them:
 
     sudo ./setup-msx.sh
     sudo ./build-msx.sh
     sudo env DATA_MB=1024 ./tools/make-usb-img.sh
     ./tools/ver-iso.sh
+    ./tools/publish-release.sh
 
-En un repositorio publico los minutos de Actions son gratuitos, asi que cada
-compilacion no tiene coste.
+On a public repository Actions minutes are free, so each build has no cost.
 
-### Codespace en lugar de Actions
-Un Codespace normal **no** puede ejecutar `lb build`: el contenedor no es
-privilegiado y live-build necesita montar `/proc`, `/sys` y `/dev/pts`; solo
-funcionaria con un contenedor Docker privilegiado. En cambio
-`tools/make-usb-img.sh` si funciona sin privilegios (usa mtools con
-desplazamiento, sin `loop` ni `mount`).
+### Who can run the build?
+The workflow is `workflow_dispatch` only, and GitHub requires **write access**
+to the repository to start it. Visitors of the public repository can see the
+run history and download the releases, but the *Run workflow* button is
+disabled for them and the API answers 403/404.
 
-### Scripts y bits de ejecucion
-Los `.sh`, los hooks y los scripts de `config/includes.chroot/` se guardan con
-modo `100755`. Si se anaden desde Windows, git no ve el permiso (drvfs da 777
-a todo) y el workflow falla con `Permission denied`, o live-build ignora el
-hook. Hay que marcarlos a mano:
+- Only the owner and collaborators with Write can run it (at the moment:
+  `reytm2`, added as collaborator to `msxcorelive`).
+- Anyone can fork the repository and run the same workflow in their own fork,
+  using their own Actions minutes.
+- Release assets are public and downloadable by anyone, no account needed.
+- There is no `push` or `pull_request` trigger, so no code from forks is
+  executed in this repository.
 
-    git update-index --chmod=+x ruta/al/script.sh
+### Codespace instead of Actions
+A plain Codespace **cannot** run `lb build`: the container is not privileged
+and live-build needs to mount `/proc`, `/sys` and `/dev/pts`; only a
+privileged Docker container would work. `tools/make-usb-img.sh` does work
+unprivileged (it uses mtools with an offset, no `loop` and no `mount`).
 
-## Nota legal
-openMSX es software libre distribuido bajo licencia GPL. Los nombres y
-marcas de las maquinas MSX pertenecen a sus respectivos titulares.
+### Scripts and executable bits
+`.sh` files, hooks and the scripts under `config/includes.chroot/` are stored
+with mode `100755`. When they are added from Windows, git does not see the
+permission (drvfs gives 777 to everything) and the workflow fails with
+`Permission denied`, or live-build ignores the hook. They have to be marked by
+hand:
+
+    git update-index --chmod=+x path/to/script.sh
+
+## Legal notice
+openMSX is free software distributed under the GPL license. The names and
+trademarks of the MSX machines belong to their respective owners.
