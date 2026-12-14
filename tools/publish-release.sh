@@ -36,9 +36,11 @@ if [ -n "${DATA_MB:-}" ]; then
     NOTES="${NOTES} Particion MSXMEDIA: ${DATA_MB} MiB."
 fi
 
+TITLE="MSXCore Live ${TAG#live-}"
+
 gh release create "$TAG" \
     --repo "$REPO" \
-    --title "MSXCore Live $TAG" \
+    --title "$TITLE" \
     --notes "$NOTES" \
     "${FILES[@]}"
 
