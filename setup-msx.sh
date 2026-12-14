@@ -345,7 +345,7 @@ launch() {
 
 say "=== $(date '+%F %T') arrancando openMSX (DISPLAY=${DISPLAY:-?}) ==="
 sleep 2
-say "Maquina por defecto: MSX2 (Philips NMS 8250)"
+say "Maquina por defecto: MSX2"
 launch MSX2_MSXCore
 RC=$?
 if [ "$RC" -ne 0 ]; then
