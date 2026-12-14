@@ -27,22 +27,20 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 150
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Dependencias y configuracion (setup-msx.sh)
-        run: sudo -E ./setup-msx.sh
+        run: sudo ./setup-msx.sh
 
       - name: Compilar la ISO (build-msx.sh)
-        run: sudo -E ./build-msx.sh
+        run: sudo ./build-msx.sh
 
       - name: Generar la imagen USB (make-usb-img.sh)
-        env:
-          DATA_MB: ${{ inputs.data_mb }}
-        run: sudo -E ./tools/make-usb-img.sh
+        run: sudo env DATA_MB="${{ inputs.data_mb }}" ./tools/make-usb-img.sh
 
       - name: Verificar la ISO
         run: ./tools/ver-iso.sh
