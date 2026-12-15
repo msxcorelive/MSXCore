@@ -7,12 +7,28 @@ directamente openMSX en pantalla completa, pensada para PC de 2012 en
 adelante, con arranque BIOS legacy y UEFI x64.
 
 Incluye openMSX **19.1**, el paquete de Ubuntu 24.04 "noble" (compatible con
-Debian 13), en lugar de openMSX 20. El resto de la configuracion, menus,
+Debian 13), en lugar de openMSX 20: sigue funcionando con OpenGL 2 y hardware
+grafico antiguo, lo que da la maxima compatibilidad posible con la mayor
+cantidad de PC de 64 bits, y aporta los completos menus OSD de openMSX 19.1
+(maquina, medios, ajustes y consola). El resto de la configuracion, menus,
 perfiles de maquina y automontaje es propio de MSXCore Live.
 
 - Equipo (hostname): **MSXCORE**
 - Usuario: **msx** / Contrasena: **msxcore**
 - Perfiles de maquina: **MSX2_MSXCore** (por defecto) y **MSX1_MSXCore**
+
+## Requisitos minimos de hardware (edicion de 64 bits)
+- **CPU**: procesador x86_64 de 64 bits (recomendado PC de 2012 en adelante).
+- **RAM**: 1 GB minimo; 2 GB recomendados.
+- **Graficos**: cualquier adaptador compatible VGA. OpenGL 2 es opcional: si
+  la GPU no lo ofrece se usa Mesa llvmpipe (renderizado por software). La
+  imagen 4:3 del MSX se centra en el escritorio; se admiten monitores 4:3 y
+  panoramicos.
+- **Arranque**: BIOS legacy o UEFI x64 (Secure Boot debe estar DESACTIVADO).
+- **Almacenamiento**: sistema live, sin instalacion en disco; la imagen USB
+  requiere una memoria de al menos 2 GB.
+- **Entrada / sonido**: teclado y raton PS/2 o USB; tarjeta de sonido
+  compatible con ALSA opcional.
 
 ## Descarga
 
@@ -57,6 +73,8 @@ primer build.
   MSX2 (default) / MSX1 / Reset MSX / Close menu
 - La barra de menu completa de openMSX 19.1 (Machine, Media, ...) aparece al
   mover el raton a la parte superior de la pantalla
+- openMSX arranca con `scanline 0` (sin scanlines) para una imagen de pixel
+  limpia; el resto de ajustes de video de openMSX quedan por defecto
 
 Perfiles disponibles:
 - `MSX2_MSXCore` (por defecto): perfil MSX2
@@ -208,8 +226,17 @@ cacheados. Desde cero (sin `chroot/` ni `binary/`) tarda unos 10-15 minutos.
     ./tools/test-usb.sh bios|uefi       # prueba msxcore-live.img como USB
     ./tools/test-usb-hotplug.sh plug    # monta un pendrive JUEGOS
     ./tools/test-usb-hotplug.sh unplug  # lo desconecta y verifica la limpieza
+    sudo -E ./tools/ci-ntfs-test.sh     # sin pantalla: NTFS montaje/lectura/escritura + desenchufe
 
 Las capturas y el OCR de las pruebas quedan en `.test/`.
+
+`tools/ci-ntfs-test.sh` es la prueba NTFS sin pantalla que usa el workflow
+**Build ISO**: arranca `msxcore-live.img` en QEMU, entra en tty2 con el teclado
+virtual, conecta en caliente un pendrive NTFS etiquetado `JUEGOS`, comprueba
+el montaje, lee `TEST.TXT`, escribe `ESCRITO.TXT`, sincroniza, lo desconecta y
+verifica en el host que lo escrito persiste y que la carpeta `JUEGOS`
+desaparece de `MSXMEDIA`. Necesita root y `tesseract-ocr`/`ntfs-3g`
+(`mkfs.ntfs`, `ntfscp`, `ntfscat`, `ntfsls`).
 
 ## Compilacion en GitHub Actions
 `.github/workflows/build-iso.yml` compila la ISO y la imagen USB en un runner
@@ -221,12 +248,18 @@ mirrors directos de Debian.
 2. Entradas del workflow:
    - `data_mb`: tamano de la particion `MSXMEDIA` del `.img` (1024 por defecto)
    - `publish`: crear un Release con los artefactos (marcado por defecto)
+   - `ntfs_test`: arrancar la imagen USB en QEMU y verificar el montaje en
+     caliente de NTFS, lectura, escritura y limpieza al desconectar (marcado
+     por defecto)
 3. El job tarda unos 7 minutos: descarga ~600 MB de paquetes de Debian.
 4. Resultados:
    - **Release** con tag `live-AAAAMMDD-HHMMSS`: `msxcore-live.iso`,
      `msxcore-live.img`, `msxcore-live.img.sha256` y `build.log`
    - **Artefacto** `msxcore-live-iso` con la ISO y el log, que caduca a los
      7 dias (el Release no caduca)
+   - **Artefacto** `msxcore-live-iso` con la ISO y el log, que caduca a los
+     7 dias (el Release no caduca)
+   - **Artefacto** `ntfs-test` con el log serie de la prueba NTFS y las capturas OCR
    - resumen del job con los `sha256sum` y el final de `build.log`
 
 Todos los pasos son scripts, asi que los mismos comandos funcionan en local y

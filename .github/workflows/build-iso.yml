@@ -17,6 +17,11 @@ on:
         type: boolean
         required: false
         default: true
+      ntfs_test:
+        description: "Boot the .img in QEMU and verify NTFS mount, read and write"
+        type: boolean
+        required: false
+        default: true
 
 permissions:
   contents: write
@@ -44,6 +49,26 @@ jobs:
 
       - name: Verify the ISO
         run: ./tools/ver-iso.sh
+
+      - name: Install QEMU test tools
+        if: ${{ inputs.ntfs_test }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq tesseract-ocr tesseract-ocr-eng ntfs-3g
+
+      # Hotplug an NTFS USB stick in the running guest: mount, read, write,
+      # sync, unplug cleanup and host-side verification of the written file.
+      - name: NTFS mount and write test in QEMU (tools/ci-ntfs-test.sh)
+        if: ${{ inputs.ntfs_test }}
+        run: sudo -E ./tools/ci-ntfs-test.sh
+
+      - name: Upload the NTFS test log
+        if: always() && inputs.ntfs_test
+        uses: actions/upload-artifact@v4
+        with:
+          name: ntfs-test
+          path: .test/ci-ntfs
+          retention-days: 7
 
       - name: Build summary
         run: |

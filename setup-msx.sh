@@ -337,9 +337,9 @@ MENU="$HOME/.openMSX/share/scripts/msx_menu.tcl"
 # negra (comprobado en QEMU con llvmpipe); el cambio retardado equivale a F11.
 launch() {
     if command -v glxinfo >/dev/null 2>&1 && glxinfo -B >/dev/null 2>&1; then
-        openmsx -machine "$1" -command "set fullscreen off; set pause_on_lost_focus off; after realtime 5 {set fullscreen on}; source $MENU"
+        openmsx -machine "$1" -command "set fullscreen off; set pause_on_lost_focus off; set scanline 0; after realtime 5 {set fullscreen on}; source $MENU"
     else
-        LIBGL_ALWAYS_SOFTWARE=1 openmsx -machine "$1" -command "set fullscreen off; set pause_on_lost_focus off; after realtime 5 {set fullscreen on}; source $MENU"
+        LIBGL_ALWAYS_SOFTWARE=1 openmsx -machine "$1" -command "set fullscreen off; set pause_on_lost_focus off; set scanline 0; after realtime 5 {set fullscreen on}; source $MENU"
     fi
 }
 
