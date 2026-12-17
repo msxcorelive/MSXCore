@@ -1,10 +1,10 @@
 #!/bin/bash
-# Prueba la imagen USB (msxcore-live.img) en QEMU como disco USB.
+# Prueba la imagen USB (msxcore-live-amd64.img) en QEMU como disco USB.
 # Uso: tools/test-usb.sh bios | uefi | stop
 set -uo pipefail
 
 MODE="${1:-bios}"
-IMG=/home/reytm2/MSXCore-Live/msxcore-live.img
+IMG=/home/reytm2/MSXCore-Live/msxcore-live-amd64.img
 OUT=/home/reytm2/test-usb-$MODE
 
 if [ "$MODE" = "stop" ]; then

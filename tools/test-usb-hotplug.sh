@@ -6,7 +6,7 @@
 set -uo pipefail
 
 MODE="${1:-plug}"
-IMG=/home/reytm2/MSXCore-Live/msxcore-live.img
+IMG=/home/reytm2/MSXCore-Live/msxcore-live-amd64.img
 USB=/home/reytm2/juegos.img
 OUT=/home/reytm2/hotplug-$MODE
 rm -rf "$OUT"; mkdir -p "$OUT"

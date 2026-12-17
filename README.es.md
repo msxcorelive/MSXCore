@@ -38,24 +38,24 @@ enlaces apuntan siempre a la **ultima** compilacion:
 
 | Fichero                   | Tamano          | Uso                               | Descarga |
 |---------------------------|-----------------|-----------------------------------|----------|
-| `msxcore-live.iso`        | 633.339.904 B   | ISO hibrida (CD o USB, BIOS/UEFI) | [descargar](https://github.com/msxcorelive/MSXCore/releases/latest/download/msxcore-live.iso) |
-| `msxcore-live.img`        | 1.707.081.728 B | Imagen para USB (ISO + MSXMEDIA)  | [descargar](https://github.com/msxcorelive/MSXCore/releases/latest/download/msxcore-live.img) |
-| `msxcore-live.img.sha256` | 83 B            | Suma SHA-256 del `.img`           | [descargar](https://github.com/msxcorelive/MSXCore/releases/latest/download/msxcore-live.img.sha256) |
+| `msxcore-live-amd64.iso`        | 633.339.904 B   | ISO hibrida (CD o USB, BIOS/UEFI) | [descargar](https://github.com/msxcorelive/MSXCore/releases/latest/download/msxcore-live-amd64.iso) |
+| `msxcore-live-amd64.img`        | 1.707.081.728 B | Imagen para USB (ISO + MSXMEDIA)  | [descargar](https://github.com/msxcorelive/MSXCore/releases/latest/download/msxcore-live-amd64.img) |
+| `msxcore-live-amd64.img.sha256` | 83 B            | Suma SHA-256 del `.img`           | [descargar](https://github.com/msxcorelive/MSXCore/releases/latest/download/msxcore-live-amd64.img.sha256) |
 | `build.log`               | ~200 KB         | Log de la compilacion             | [descargar](https://github.com/msxcorelive/MSXCore/releases/latest/download/build.log) |
 
 Todas las versiones, con fecha y notas: [Releases](https://github.com/msxcorelive/MSXCore/releases).
 
 Verificar la descarga:
 
-    sha256sum -c msxcore-live.img.sha256            # Linux, macOS y WSL
-    certutil -hashfile msxcore-live.img SHA256      # Windows (comparar a mano)
+    sha256sum -c msxcore-live-amd64.img.sha256            # Linux, macOS y WSL
+    certutil -hashfile msxcore-live-amd64.img SHA256      # Windows (comparar a mano)
 
 Para la ISO no se publica `.sha256`, basta con calcularla y compararla con el
 resumen del job en la pestana Actions:
 
-    sha256sum msxcore-live.iso
+    sha256sum msxcore-live-amd64.iso
 
-`msxcore-live.img` es una imagen dispersa: ocupa ~600 MiB reales en disco
+`msxcore-live-amd64.img` es una imagen dispersa: ocupa ~600 MiB reales en disco
 aunque su tamano logico sea 1,6 GiB. `cache/` (~988 MiB) son los paquetes e
 indices para recompilar: **no** se versiona ni se descarga, lo regenera el
 primer build.
@@ -110,7 +110,7 @@ el valor por defecto (**75 %**); se puede cambiar desde la consola de openMSX
 (F10) con `set volume <0-100>`.
 
 ## Particion de medios (MSXMEDIA)
-La imagen para USB (`msxcore-live.img`) incluye una particion FAT32 con etiqueta
+La imagen para USB (`msxcore-live-amd64.img`) incluye una particion FAT32 con etiqueta
 `MSXMEDIA` que se monta al arrancar en `/home/msx/msx-media`. Al inicio se
 borran las carpetas **vacias** que hayan dejado memorias USB de ejecuciones
 anteriores; se conservan `ROM`, `CAS`, `DSK`, `UTILES`, `SYSBIOS`, las
@@ -160,13 +160,13 @@ Solo se consideran dispositivos USB. Se excluyen la particion `persistence`
 particion EFI (tipo 0xEF / GUID EFI).
 
 ## Grabar el USB
-`msxcore-live.img` es la imagen para memoria USB y **no incluye el instalador de
+`msxcore-live-amd64.img` es la imagen para memoria USB y **no incluye el instalador de
 Debian**: es solo el sistema live con la particion de medios. Sobrescribe todo
 el contenido de la memoria.
 
 - Linux: `sudo ./tools/flash-usb.sh /dev/sdX`
-  (o `sudo dd if=msxcore-live.img of=/dev/sdX bs=4M status=progress conv=fsync`)
-- Windows: Rufus en modo DD o Win32DiskImager, eligiendo `msxcore-live.img`
+  (o `sudo dd if=msxcore-live-amd64.img of=/dev/sdX bs=4M status=progress conv=fsync`)
+- Windows: Rufus en modo DD o Win32DiskImager, eligiendo `msxcore-live-amd64.img`
 - Requiere una memoria de al menos 2 GB
 
 `tools/make-usb-img.sh` genera la imagen a partir de la ISO; el tamano de la
@@ -176,7 +176,7 @@ particion de medios se ajusta con la variable `DATA_MB` (1 GB por defecto):
     DATA_MB=2048 sudo ./tools/make-usb-img.sh
 
 ## Persistencia (opcional, en el USB)
-1. Grabar `msxcore-live.img` con `dd` o Rufus en modo DD.
+1. Grabar `msxcore-live-amd64.img` con `dd` o Rufus en modo DD.
 2. Crear otra particion con etiqueta `persistence` (ext4).
 3. Dentro crear `persistence.conf` con:
 
@@ -203,8 +203,8 @@ particion de medios se ajusta con la variable `DATA_MB` (1 GB por defecto):
     build-msx.sh               compila la ISO (resultado en build.log)
     tools/                     verificacion, pruebas en QEMU y utilidades USB
     cache/                     cache de paquetes de live-build
-    msxcore-live.img             imagen para USB (generada)
-    msxcore-live.iso             ISO hibrida (generada)
+    msxcore-live-amd64.img             imagen para USB (generada)
+    msxcore-live-amd64.iso             ISO hibrida (generada)
 
 `chroot/` y `binary/` son directorios intermedios de live-build. No se
 conservan en el proyecto limpio: el siguiente `build-msx.sh` los recrea a
@@ -222,7 +222,7 @@ etc.) y el `live-build` de Debian 13 (el de Ubuntu no soporta UEFI).
 
     sudo ./setup-msx.sh              # dependencias + config/
     sudo ./build-msx.sh              # compila la ISO (log en build.log)
-    sudo ./tools/make-usb-img.sh     # genera msxcore-live.img + .sha256
+    sudo ./tools/make-usb-img.sh     # genera msxcore-live-amd64.img + .sha256
 
 Para publicar esos ficheros como release de GitHub (necesita la CLI `gh`
 autenticada):
@@ -252,7 +252,7 @@ cacheados. Desde cero (sin `chroot/` ni `binary/`) tarda unos 10-15 minutos.
     ./tools/test-iso.sh bios            # arranca la ISO en QEMU (BIOS)
     ./tools/test-iso.sh uefi            # arranca la ISO en QEMU (UEFI)
     ./tools/test-iso.sh stop            # detiene la instancia de prueba
-    ./tools/test-usb.sh bios|uefi       # prueba msxcore-live.img como USB
+    ./tools/test-usb.sh bios|uefi       # prueba msxcore-live-amd64.img como USB
     ./tools/test-usb-hotplug.sh plug    # monta un pendrive JUEGOS
     ./tools/test-usb-hotplug.sh unplug  # lo desconecta y verifica la limpieza
     sudo -E ./tools/ci-ntfs-test.sh     # sin pantalla: NTFS montaje/lectura/escritura + desenchufe
@@ -260,7 +260,7 @@ cacheados. Desde cero (sin `chroot/` ni `binary/`) tarda unos 10-15 minutos.
 Las capturas y el OCR de las pruebas quedan en `.test/`.
 
 `tools/ci-ntfs-test.sh` es la prueba NTFS sin pantalla que usa el workflow
-**Build ISO**: arranca `msxcore-live.img` en QEMU, entra en tty2 con el teclado
+**Build ISO**: arranca `msxcore-live-amd64.img` en QEMU, entra en tty2 con el teclado
 virtual, conecta en caliente un pendrive NTFS etiquetado `JUEGOS`, comprueba
 el montaje, lee `TEST.TXT`, escribe `ESCRITO.TXT`, sincroniza, lo desconecta y
 verifica en el host que lo escrito persiste y que la carpeta `JUEGOS`
@@ -282,11 +282,11 @@ mirrors directos de Debian.
      por defecto)
 3. El job tarda unos 7 minutos: descarga ~600 MB de paquetes de Debian.
 4. Resultados:
-   - **Release** con tag `live-AAAAMMDD-HHMMSS`: `msxcore-live.iso`,
-     `msxcore-live.img`, `msxcore-live.img.sha256` y `build.log`
-   - **Artefacto** `msxcore-live-iso` con la ISO y el log, que caduca a los
+   - **Release** con tag `live-AAAAMMDD-HHMMSS`: `msxcore-live-amd64.iso`,
+     `msxcore-live-amd64.img`, `msxcore-live-amd64.img.sha256` y `build.log`
+   - **Artefacto** `msxcore-live-amd64-iso` con la ISO y el log, que caduca a los
      7 dias (el Release no caduca)
-   - **Artefacto** `msxcore-live-iso` con la ISO y el log, que caduca a los
+   - **Artefacto** `msxcore-live-amd64-iso` con la ISO y el log, que caduca a los
      7 dias (el Release no caduca)
    - **Artefacto** `ntfs-test` con el log serie de la prueba NTFS y las capturas OCR
    - resumen del job con los `sha256sum` y el final de `build.log`

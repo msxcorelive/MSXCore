@@ -4,7 +4,7 @@ set -uo pipefail
 
 MODE="${1:-bios}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-ISO="$ROOT/msxcore-live.iso"
+ISO="$ROOT/msxcore-live-amd64.iso"
 OUT="$ROOT/.test/$MODE"
 
 if [ "$MODE" = "stop" ]; then
