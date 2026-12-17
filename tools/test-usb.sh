@@ -4,11 +4,14 @@
 set -uo pipefail
 
 MODE="${1:-bios}"
-IMG=/home/reytm2/MSXCore-Live/msxcore-live-amd64.img
-OUT=/home/reytm2/test-usb-$MODE
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# La imagen puede estar en otra ruta: IMG=/ruta/msxcore-live-amd64.img
+IMG="${IMG:-$ROOT/msxcore-live-amd64.img}"
+BASE="${MSX_TEST_DIR:-$ROOT/.test}"
+OUT="$BASE/usb-$MODE"
 
 if [ "$MODE" = "stop" ]; then
-    for d in /home/reytm2/test-usb-bios /home/reytm2/test-usb-uefi; do
+    for d in "$BASE/usb-bios" "$BASE/usb-uefi"; do
         [ -f "$d/qemu.pid" ] && kill "$(cat "$d/qemu.pid")" 2>/dev/null
         rm -f "$d/qemu.pid"
     done

@@ -6,15 +6,31 @@
 set -uo pipefail
 
 MODE="${1:-plug}"
-IMG=/home/reytm2/MSXCore-Live/msxcore-live-amd64.img
-USB=/home/reytm2/juegos.img
-OUT=/home/reytm2/hotplug-$MODE
+# FSTYPE=ntfs crea la memoria de prueba con NTFS en vez de FAT.
+FSTYPE="${FSTYPE:-vfat}"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# La imagen puede estar en otra ruta: IMG=/ruta/msxcore-live-amd64.img
+IMG="${IMG:-$ROOT/msxcore-live-amd64.img}"
+BASE="${MSX_TEST_DIR:-$ROOT/.test}"
+if [ "$FSTYPE" = "vfat" ]; then
+    USB="$BASE/juegos.img"
+else
+    USB="$BASE/juegos-$FSTYPE.img"
+fi
+OUT="$BASE/hotplug-$FSTYPE-$MODE"
 rm -rf "$OUT"; mkdir -p "$OUT"
 
 [ -f "$IMG" ] || { echo "ERROR: falta $IMG"; exit 1; }
+mkdir -p "$(dirname "$USB")"
 if [ ! -f "$USB" ]; then
-    truncate -s 32M "$USB"
-    mkfs.vfat -n JUEGOS "$USB" >/dev/null
+    if [ "$FSTYPE" = "ntfs" ]; then
+        command -v mkfs.ntfs >/dev/null 2>&1 || { echo "ERROR: falta mkfs.ntfs (ntfs-3g)"; exit 1; }
+        truncate -s 64M "$USB"
+        mkfs.ntfs -F -Q -L JUEGOS "$USB"
+    else
+        truncate -s 32M "$USB"
+        mkfs.vfat -n JUEGOS "$USB" >/dev/null
+    fi
     printf 'prueba de automontaje\n' > "$OUT/TEST.TXT"
     mcopy -i "$USB" "$OUT/TEST.TXT" ::/TEST.TXT
     echo "creada $USB (etiqueta JUEGOS)"
