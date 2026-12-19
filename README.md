@@ -47,7 +47,9 @@ point to the **latest** build:
 image by hand, use **WinStaller** or **LinuxStaller**. They write the ISO/EFI area and
 rebuild the FAT32 `MSXMEDIA` partition (with optional ext2 `persistence`). They are
 published in the
-[MSXCoreInstalers releases](https://github.com/msxcorelive/MSXCoreInstalers/releases):
+[MSXCoreInstalers releases](https://github.com/msxcorelive/MSXCoreInstalers/releases)
+and copied into the matching `live-*` releases of this repository by the daily sync
+workflows:
 
 | Installer | Embedded firmware | Platform | Download |
 |---|---|---|---|
@@ -251,7 +253,7 @@ To add it manually after writing `msxcore-live-amd64.img`:
     config/hooks/live/         chroot customisation hooks
     config/includes.chroot/    files copied verbatim into the image
     config/bootloaders/        boot menus (syslinux and grub)
-    .github/workflows/         GitHub Actions build (build-iso.yml, sync-winstaller.yml)
+    .github/workflows/         GitHub Actions build (build-iso.yml, sync-winstaller.yml, sync-linuxstaller.yml)
     setup-msx.sh               generates/regenerates config/ and the hooks
     build-msx.sh               builds the ISO (result in build.log)
     tools/                     verification, QEMU tests and USB utilities
@@ -350,16 +352,22 @@ only orchestrates them:
 
 On a public repository Actions minutes are free, so each build has no cost.
 
-### Daily WinStaller sync
-`.github/workflows/sync-winstaller.yml` runs every day at 05:00 UTC (and can be
-started manually from the Actions tab). It checks the published Releases of
+### Daily installer sync
+`.github/workflows/sync-winstaller.yml` runs every day at 05:00 UTC and
+`.github/workflows/sync-linuxstaller.yml` runs every day at 05:15 UTC (both can
+be started manually from the Actions tab). They check the published Releases of
 [msxcorelive/MSXCoreInstalers](https://github.com/msxcorelive/MSXCoreInstalers)
-and, for every WinStaller release built from an `MSXCore` image, copies
-`MSXCore-WinStaller-amd64.exe`, its `.sha256` and `BUILD-INFO-amd64.txt` into
-the `live-*` Release of this repository named in that build info, **only if the
-asset is not already present**. It reads public releases of MSXCoreInstalers
-and writes to this repository with the workflow's own `GITHUB_TOKEN`; no PAT is
-needed.
+and, for every WinStaller or LinuxStaller release built from an `MSXCore` image,
+copy the matching assets into the `live-*` Release of this repository named in
+that build info, **only if the asset is not already present**:
+
+- WinStaller: `MSXCore-WinStaller-amd64.exe`, its `.sha256` and
+  `BUILD-INFO-amd64.txt`.
+- LinuxStaller: `MSXCore-LinuxStaller-amd64.AppImage`, its
+  `.AppImage.sha256` and `BUILD-INFO-linuxstaller-amd64.txt`.
+
+Both workflows read public releases of MSXCoreInstalers and write to this
+repository with their own `GITHUB_TOKEN`; no PAT is needed.
 
 ### Who can run the build?
 The workflow is `workflow_dispatch` only, and GitHub requires **write access**
