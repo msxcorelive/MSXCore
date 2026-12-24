@@ -45,7 +45,7 @@ point to the **latest** build:
 
 **Installers (recommended for USB sticks and internal drives):** instead of writing the
 image by hand, use **WinStaller** or **LinuxStaller**. They write the ISO/EFI area and
-rebuild the FAT32 `MSXMEDIA` partition (with optional ext2 `persistence`). They are
+rebuild the FAT32 `MSXMEDIA` partition (with optional ext2 `msxpersistence`). They are
 published in the
 [MSXCoreInstalers releases](https://github.com/msxcorelive/MSXCoreInstalers/releases)
 and copied into the matching `live-*` releases of this repository by the daily sync
@@ -210,9 +210,9 @@ mounted as `USB-<label>` so it does not shadow them, and several sticks with
 the same label are numbered (`JUEGOS-2`, `JUEGOS-3`, ...). Unplugging the
 stick unmounts it and the empty folder disappears.
 
-Only USB devices are considered. The `persistence` partition (handled by
-live-boot), `MSXMEDIA` (mounted at the root of `msx-media`) and the EFI
-partition (type 0xEF / EFI GUID) are excluded.
+Only USB devices are considered. The `msxpersistence` partition (and the
+legacy `persistence` one; both handled by live-boot), `MSXMEDIA` (mounted at
+the root of `msx-media`) and the EFI partition (type 0xEF / EFI GUID) are excluded.
 
 ## Writing the USB stick or an internal drive
 `msxcore-live-amd64.img` is the USB stick image and **does not include the Debian
@@ -229,7 +229,7 @@ the [MSXCoreInstalers releases](https://github.com/msxcorelive/MSXCoreInstalers/
 - Linux: `MSXCore-LinuxStaller-amd64.AppImage` (portable, self-contained; physical
   writes elevate through `pkexec` or show the exact `sudo` command).
 - Optional persistence: enable the **persistent system** option in either tool to
-  add the ext2 `persistence` partition automatically (see below).
+  add the ext2 `msxpersistence` partition automatically (see below).
 
 > **WARNING — destructive:** writing to a drive erases its partition table and all
 > of its current content. **Preparing an internal drive is equivalent to destroying
@@ -254,17 +254,24 @@ partition is set with the `DATA_MB` variable (1 GB by default):
 
 ## Persistence (optional, on the USB stick)
 The quickest way is the **persistent system** option in WinStaller/LinuxStaller,
-which creates and populates the `persistence` partition automatically.
+which creates and populates the `msxpersistence` partition automatically.
 
 To add it manually after writing `msxcore-live-amd64.img`:
 1. Write `msxcore-live-amd64.img` with `dd` or Rufus in DD mode (or use the installer
    without the persistence option).
-2. Create another partition labelled `persistence` (ext4).
+2. Create another partition labelled `msxpersistence` (ext4).
 3. Inside it create `persistence.conf` with:
 
        / union
 
 4. System changes will be stored there.
+
+The label must be exactly `msxpersistence`; an old partition labelled
+`persistence` is no longer used (it can be renamed with
+`sudo e2label /dev/sdX4 msxpersistence`).
+
+> **USB speed:** to use persistence efficiently, prefer a high-speed USB
+> device (USB 3 or higher). Without persistence, any USB device can be used.
 
 ## Project layout
     assets/machines/           openMSX machine profiles (C-BIOS and zerobas)

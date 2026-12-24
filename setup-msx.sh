@@ -565,6 +565,10 @@ cp "$PROJ"/assets/udev/99-usb-automount.rules "$PROJ"/config/includes.chroot/etc
 
 mkdir -p "$PROJ"/config/bootloaders/syslinux_common
 cp "$PROJ"/assets/bootloaders/live.cfg.in "$PROJ"/config/bootloaders/syslinux_common/live.cfg.in
+# Menu GRUB (UEFI): entrada normal con persistencia opcional; seguridad y
+# verificacion de checksums sin persistencia.
+mkdir -p "$PROJ"/config/bootloaders/grub-pc
+cp "$PROJ"/assets/bootloaders/grub.cfg "$PROJ"/config/bootloaders/grub-pc/grub.cfg
 
 # openMSX 19.1: trixie solo empaqueta la 20, asi que se instalan los .deb
 # de Ubuntu 24.04 "noble" (compilados para libc6 >= 2.38, libasound2t64 y
@@ -711,13 +715,6 @@ cd "$PROJ"
 # Config nueva y limpia para el live-build de Debian
 rm -rf "$PROJ"/config/binary "$PROJ"/config/bootstrap "$PROJ"/config/chroot \
        "$PROJ"/config/common "$PROJ"/config/source "$PROJ"/config/archives
-
-# Etiquetas de GRUB: "MSX - Live" en lugar de "Live system"
-GRUBSCRIPT=/usr/lib/live/build/binary_grub_cfg
-if [ -f "$GRUBSCRIPT" ]; then
-    sed -i 's/Grub_live_menu_entry "Live system (${_FLAVOUR})"/Grub_live_menu_entry "MSX - Live"/' "$GRUBSCRIPT"
-    sed -i 's/Grub_live_menu_entry "Live system (${_FLAVOUR} fail-safe mode)"/Grub_live_menu_entry "MSX - Live (safe mode)"/' "$GRUBSCRIPT"
-fi
 
 # (el instalador de Debian esta desactivado en esta imagen)
 

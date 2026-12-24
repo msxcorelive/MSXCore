@@ -215,9 +215,9 @@ para no taparlas, y si hay varias memorias con la misma etiqueta se numeran
 (`JUEGOS-2`, `JUEGOS-3`, ...). Al desconectar la memoria se desmonta y la
 carpeta vacia desaparece.
 
-Solo se consideran dispositivos USB. Se excluyen la particion `persistence`
-(la gestiona live-boot), `MSXMEDIA` (se monta en la raiz de `msx-media`) y la
-particion EFI (tipo 0xEF / GUID EFI).
+Solo se consideran dispositivos USB. Se excluyen la particion `msxpersistence`
+(y la antigua `persistence`; las gestiona live-boot), `MSXMEDIA` (se monta en
+la raiz de `msx-media`) y la particion EFI (tipo 0xEF / GUID EFI).
 
 ## Grabar el USB o una unidad interna
 `msxcore-live-amd64.img` es la imagen para memoria USB y **no incluye el instalador de
@@ -235,7 +235,7 @@ completo. Se publican en los
 - Linux: `MSXCore-LinuxStaller-amd64.AppImage` (portable y autocontenido; la escritura
   fisica se eleva con `pkexec` o se muestra el comando `sudo` exacto).
 - Persistencia opcional: activa la opcion **sistema persistente** en cualquiera de
-  las dos herramientas para anadir automaticamente la particion ext2 `persistence`
+  las dos herramientas para anadir automaticamente la particion ext2 `msxpersistence`
   (ver abajo).
 
 > **AVISO — destructivo:** escribir en una unidad borra su tabla de particiones y todo
@@ -261,17 +261,25 @@ particion de medios se ajusta con la variable `DATA_MB` (1 GB por defecto):
 
 ## Persistencia (opcional, en el USB)
 La forma mas rapida es la opcion **sistema persistente** de WinStaller/LinuxStaller,
-que crea y rellena la particion `persistence` automaticamente.
+que crea y rellena la particion `msxpersistence` automaticamente.
 
 Para anadirla a mano despues de grabar `msxcore-live-amd64.img`:
 1. Grabar `msxcore-live-amd64.img` con `dd` o Rufus en modo DD (o usar el instalador
    sin la opcion de persistencia).
-2. Crear otra particion con etiqueta `persistence` (ext4).
+2. Crear otra particion con etiqueta `msxpersistence` (ext4).
 3. Dentro crear `persistence.conf` con:
 
        / union
 
 4. Los cambios del sistema se guardaran ahi.
+
+La etiqueta debe ser exactamente `msxpersistence`; una particion antigua
+etiquetada `persistence` ya no se usa (puede renombrarse con
+`sudo e2label /dev/sdX4 msxpersistence`).
+
+> **Velocidad del USB:** para usar la persistencia de forma eficiente se
+> recomienda preferentemente un dispositivo de alta velocidad (USB 3 o
+> superior). Sin persistencia se puede usar cualquier tipo de dispositivo USB.
 
 ## Estructura del proyecto
     assets/machines/           perfiles de maquina de openMSX (C-BIOS y zerobas)
