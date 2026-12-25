@@ -80,6 +80,8 @@ wpasupplicant
 rfkill
 pkexec
 polkitd
+# lxpolkit es proveedor de polkit-1-auth-agent que exige network-manager-applet;
+# el hook 0100 borra su autostart XDG para evitar el error "No session for pid".
 lxpolkit
 synaptic
 # Gestor web de MSXMEDIA (Flask + Waitress) y resolucion mDNS (msxcore.local)
@@ -791,6 +793,12 @@ chmod +x /usr/local/bin/msx-sysbios
 
 # Contrasena fija del kiosco (Debian 13 exige una contrasena robusta)
 echo 'msx:msxcore' | chpasswd
+
+# lxpolkit sigue instalado (network-manager-applet exige un polkit-1-auth-agent),
+# pero su autostart XDG lo lanzaba dentro de openbox y, sin sesion logind,
+# mostraba el error "No session for pid". Se desactiva solo su autostart.
+rm -f /etc/xdg/autostart/lxpolkit.desktop \
+      /home/msx/.config/autostart/lxpolkit.desktop
 
 # La imagen final usa los mirrors reales; el proxy local es solo para el build
 cat > /etc/apt/sources.list <<'EOS'
