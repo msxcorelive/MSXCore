@@ -9,6 +9,15 @@ sudo
 alsa-utils
 pciutils
 libusb-1.0-0
+# Red (NetworkManager) y gestor grafico de paquetes (apt/Synaptic)
+network-manager
+network-manager-gnome
+wpasupplicant
+rfkill
+pkexec
+polkitd
+lxpolkit
+synaptic
 xserver-xorg-core
 xserver-xorg-legacy
 xserver-xorg-input-libinput
