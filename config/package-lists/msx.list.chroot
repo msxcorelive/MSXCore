@@ -6,6 +6,7 @@ keyboard-configuration
 locales
 ca-certificates
 sudo
+dosfstools
 alsa-utils
 pciutils
 libusb-1.0-0
