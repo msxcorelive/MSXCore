@@ -17,6 +17,23 @@ perfiles de maquina y automontaje es propio de MSXCore Live.
 - Usuario: **msx** / Contrasena: **msxcore**
 - Perfiles de maquina: **MSX1_MSXCore** (zerobas, por defecto) y **MSX2_MSXCore** (C-BIOS)
 
+## Otras variantes de MSXCore
+
+MSXCore tiene tres variantes segun la arquitectura y el tipo de equipo:
+
+- **MSXCore Modern** ([msxcorelive/MSXCore_Modern](https://github.com/msxcorelive/MSXCore_Modern)):
+  sistema live con escritorio LXDE, **openMSX 22.0**, instalador integrado
+  Calamares para instalar en disco interno, Samba y gestor web. Pensado para PC
+  de 64 bits modernos (OpenGL 2; openMSX 22 usa GL por software si no hay GLX
+  funcional). Conserva `MSXMEDIA`, `SYSBIOS`, los menus F8 y el montaje de discos
+  locales en `MSXMEDIA/LOCALDISK`.
+- **MSXCore x86** ([msxcorelive/MSXCore_x86](https://github.com/msxcorelive/MSXCore_x86)):
+  kiosco minimalista de 32 bits basado en Debian 12 con **openMSX 19.1**, pensado
+  para hardware muy antiguo (desde Socket 478 / Pentium 4) y compatible con
+  equipos sin OpenGL 2 (Mesa llvmpipe). Incluye instalador en modo texto en el
+  menu de arranque para USB o disco interno y arranca en BIOS legacy y UEFI de
+  32 bits (IA32).
+
 ## Requisitos minimos de hardware (edicion de 64 bits)
 - **CPU**: procesador x86_64 de 64 bits (recomendado PC de 2012 en adelante).
 - **RAM**: 1 GB minimo; 2 GB recomendados.
@@ -78,6 +95,46 @@ resumen del job en la pestana Actions:
 aunque su tamano logico sea 1,6 GiB. `cache/` (~988 MiB) son los paquetes e
 indices para recompilar: **no** se versiona ni se descarga, lo regenera el
 primer build.
+
+## Instalador integrado en el menu de arranque (GRUB/syslinux)
+
+La ISO (`msxcore-live-amd64.iso`) incluye un instalador en modo texto integrado
+en el menu de arranque para preparar una memoria USB o un disco interno sin
+depender de Windows ni de Linux. No es un instalador de Debian: copia la imagen
+live de MSXCore (zona ISO/EFI) en el destino y crea las particiones de datos y
+persistencia.
+
+### Como iniciarlo
+1. Arranca la ISO (`msxcore-live-amd64.iso`) desde CD/DVD o desde una memoria USB.
+2. En el menu de GRUB (UEFI) o syslinux (BIOS) elige la entrada
+   *Install MSXCore to USB or internal disk (erases target)* o pulsa la tecla `i`.
+3. El asistente se abre en modo texto en tty1 y pregunta primero el idioma:
+   `1` English (predeterminado) o `2` Espanol. Todos los textos y las
+   confirmaciones usan el idioma elegido.
+
+### Que hace
+- Detecta el disco completo del medio de arranque y copia la zona ISO completa
+  con `dd` en otra memoria USB o en un disco interno.
+- Crea la particion FAT32 `MSXMEDIA` (datos) y, si se elige, la particion ext2
+  `msxpersistence` (persistencia).
+- El medio desde el que se arranca nunca puede ser el destino.
+
+### Destino y particiones
+- **Memoria USB extra:** la persistencia es opcional. `MSXMEDIA` usa el 60% del
+  espacio por defecto (o el tamano indicado) y se reserva espacio para la
+  persistencia si se crea.
+- **Disco interno:** muestra un aviso explicito de que se borrara todo su
+  contenido; hay que escribir `ERASE ALL` en ingles o `BORRAR TODO` en espanol y
+  despues `YES`/`SI`. La persistencia `msxpersistence` (ext2, 35% del espacio
+  util) se crea por defecto. Tanto la persistencia como `MSXMEDIA` (FAT32, 60%
+  por defecto) se pueden ajustar y siempre se reservan al menos 1024 MiB para
+  `MSXMEDIA`.
+- **Tamanos:** se aceptan `700M`, `1G`, `2.5G`, `10G`, etc. (`1G` = `1024M`).
+
+> **AVISO — destructivo:** escribir en una unidad borra su tabla de particiones y
+> todo su contenido actual. Preparar una unidad interna equivale a destruir su
+> contenido actual; haz copia de seguridad antes y usala solo cuando todo el
+> disco sea prescindible.
 
 ## Arranque
 - Arranca en BIOS legacy y UEFI x64 (Secure Boot debe estar DESACTIVADO)
@@ -294,21 +351,9 @@ completo. Se publican en los
 > copia de seguridad antes y usa una unidad interna solo cuando todo el disco sea
 > prescindible (por ejemplo, un equipo dedicado a MSXCore).
 
-**Instalador integrado en el menu de arranque (GRUB y syslinux).**
-Al arrancar la ISO, la entrada *Install MSXCore to USB or internal disk (erases
-target)* (tecla `i`) inicia un asistente en modo texto en tty1. Al inicio pregunta
-el idioma: `1` English (predeterminado) o `2` Espanol, y todos los textos y
-confirmaciones usan el idioma elegido. Escribe la zona ISO con `dd` en otra
-memoria USB o en un disco interno y crea las particiones:
-- Disco interno: aviso explicito de que se borrara todo su contenido (hay que escribir
-  `ERASE ALL` en ingles o `BORRAR TODO` en espanol, y luego `YES`/`SI`); la
-  persistencia `msxpersistence` (ext2, 35% del espacio util) se crea por defecto.
-  Tanto la persistencia como `MSXMEDIA` (FAT32, 60% por defecto) se pueden ajustar;
-  siempre se reservan al menos 1024 MiB para `MSXMEDIA`.
-- USB extra: la persistencia es opcional; `MSXMEDIA` usa 60% por defecto (o el tamano
-  indicado) y se protege la persistencia si se crea.
-Los tamanos se aceptan como `700M`, `1G`, `2.5G`, `10G`, etc. (1G = 1024M). El medio
-desde el que se arranca nunca puede ser el destino.
+La propia ISO tambien incluye un instalador integrado en el menu de arranque
+para USB y discos internos (modo texto, bilingue y sin herramientas externas);
+consulta [Instalador integrado en el menu de arranque](#instalador-integrado-en-el-menu-de-arranque-grubsyslinux).
 
 Alternativa manual (sobrescribe todo el contenido de la memoria):
 
